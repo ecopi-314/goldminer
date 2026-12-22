@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { FIELD_H, FIELD_W, formatScore, formatTime } from "@/lib/gm/data"
-import { createGame, dropHook, step, throwDynamite, type GameState } from "@/lib/gm/engine"
+import { createGame, dropHook, step, throwDynamite, type GameState, type RoundOptions, type RunStats } from "@/lib/gm/engine"
+
+export interface RoundResult {
+  score: number
+  stats: RunStats
+  bombsLeft: number
+}
 import { render } from "@/lib/gm/render"
 import {
   isGameSoundEnabled,
@@ -84,7 +90,11 @@ export function GameScreen({
   onActivateBomb,
   onUseBomb,
   playMode,
+  roundOptions,
+  onFinished,
 }: {
+  roundOptions?: RoundOptions
+  onFinished?: (result: RoundResult) => void
   level: number
   carryScore: number
   seed: number
@@ -98,9 +108,14 @@ export function GameScreen({
   bombsRemaining: number
   onActivateBomb: () => void
   onUseBomb: () => void
-  playMode: "ranked" | "casual"
+  playMode: "ranked" | "casual" | "practice" | "challenge"
 }) {
   const { sdk, accessToken, reauthenticate } = usePiAuth()
+  const special = playMode === "practice" || playMode === "challenge"
+  const roundOptionsRef = useRef(roundOptions)
+  roundOptionsRef.current = roundOptions
+  const finishedRef = useRef(onFinished)
+  finishedRef.current = onFinished
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [selectedBooster, setSelectedBooster] = useState<GoldMinerBoosterType | null>(null)
   const [boosterBusy, setBoosterBusy] = useState<"ad" | "payment" | null>(null)
@@ -116,7 +131,7 @@ export function GameScreen({
   }, [boosterMessage])
   const bombsRemainingRef = useRef(bombsRemaining)
   bombsRemainingRef.current = bombsRemaining
-  const gameRef = useRef<GameState>(createGame(level, seed, bombsRemaining))
+  const gameRef = useRef<GameState>(createGame(level, seed, bombsRemaining, roundOptions))
   const [hud, setHud] = useState<Snapshot>(() => snapshotOf(gameRef.current))
   const [paused, setPaused] = useState(false)
   const [showExitConfirm, setShowExitConfirm] = useState(false)
@@ -133,7 +148,7 @@ export function GameScreen({
   pausedRef.current = paused || outcome !== "none"
 
   useEffect(() => {
-    if (!selectedBooster || !accessToken || playMode === "casual") return
+    if (!selectedBooster || !accessToken || playMode !== "ranked") return
     let cancelled = false
     setAdStatus(null)
     getRewardedAdStatus(accessToken)
@@ -146,7 +161,7 @@ export function GameScreen({
 
   // fresh level whenever the level or seed changes
   useEffect(() => {
-    gameRef.current = createGame(level, seed, bombsRemainingRef.current)
+    gameRef.current = createGame(level, seed, bombsRemainingRef.current, roundOptionsRef.current)
     doneRef.current = false
     setOutcome("none")
     setPaused(false)
@@ -200,7 +215,7 @@ export function GameScreen({
       const adResult = await showRewardedBoosterAd()
       setBoosterMessage("Recording rewarded ad…")
       // The backend re-checks the shared daily quota before recording the view.
-      const updatedStatus = await logRewardedAd(accessToken, type, adResult.adId, playMode)
+      const updatedStatus = await logRewardedAd(accessToken, type, adResult.adId, playMode === "casual" ? "casual" : "ranked")
       if (playMode === "ranked") setAdStatus(updatedStatus)
       activateBooster(type)
     } catch (error) {
@@ -334,7 +349,10 @@ export function GameScreen({
 
       if (!doneRef.current && s.status !== "playing") {
         doneRef.current = true
-        if (s.status === "cleared") {
+        if (special) {
+          setOutcome("over")
+          window.setTimeout(() => finishedRef.current?.({ score: s.score, stats: { ...s.stats }, bombsLeft: s.dynamite }), 1200)
+        } else if (s.status === "cleared") {
           setOutcome("cleared")
           window.setTimeout(() => clearedRef.current(s.score), 1500)
         } else {
@@ -408,12 +426,14 @@ export function GameScreen({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="gm-display rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
-                Level {hud.level}
+                {playMode === "practice" ? "Practice" : playMode === "challenge" ? "Daily Challenge" : `Level ${hud.level}`}
               </span>
-              <span className="flex items-center gap-1 text-xs font-semibold text-foreground/70">
-                <IconTarget className="h-3.5 w-3.5" />
-                <span className="gm-nums">{formatScore(hud.target)}</span>
-              </span>
+              {special ? null : (
+                <span className="flex items-center gap-1 text-xs font-semibold text-foreground/70">
+                  <IconTarget className="h-3.5 w-3.5" />
+                  <span className="gm-nums">{formatScore(hud.target)}</span>
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <span
@@ -457,7 +477,7 @@ export function GameScreen({
                 >
                   {paused ? <IconPlay className="h-4 w-4" /> : <IconPause className="h-4 w-4" />}
                 </button>
-                <button
+                {special ? null : <button
                   type="button"
                   onClick={goToNextLevel}
                   disabled={outcome !== "none" || hud.score < hud.target || showExitConfirm}
@@ -466,7 +486,7 @@ export function GameScreen({
                   className="gm-press flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[color:var(--gm-line)] bg-primary text-primary-foreground disabled:opacity-35 disabled:grayscale"
                 >
                   <IconArrowRight className="h-4 w-4" />
-                </button>
+                </button>}
                 <button
                   type="button"
                   onClick={() => { setPaused(true); setShowExitConfirm(true) }}
@@ -499,14 +519,18 @@ export function GameScreen({
                   Fast {Math.ceil(hud.fastPullTimeLeft)}s
                 </span>
               ) : null}
-              <span className="gm-nums text-xs font-semibold text-foreground/70">
-                Total {formatScore(total)}
-              </span>
+              {special ? null : (
+                <span className="gm-nums text-xs font-semibold text-foreground/70">
+                  Total {formatScore(total)}
+                </span>
+              )}
             </div>
           </div>
-          <div className="mt-2">
-            <ProgressBar pct={pct} />
-          </div>
+          {special ? null : (
+            <div className="mt-2">
+              <ProgressBar pct={pct} />
+            </div>
+          )}
         </div>
 
         {/* Stage */}
@@ -556,15 +580,15 @@ export function GameScreen({
             <div className="gm-anim-fade-in absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[rgba(28,16,8,0.82)] px-6 text-center">
               <h2 className="gm-display text-2xl">Time&apos;s up</h2>
               <p className="gm-nums text-sm text-foreground/75">
-                {formatScore(hud.score)} of {formatScore(hud.target)}
+                {special ? `${formatScore(hud.score)} gold dug up` : `${formatScore(hud.score)} of ${formatScore(hud.target)}`}
               </p>
             </div>
           ) : null}
         </div>
 
         {/* Compact Booster strip: reduced height gives the mine more vertical room. */}
-        <div className="grid grid-cols-5 items-stretch gap-1">
-          <button
+        <div className={special ? "grid grid-cols-1 items-stretch gap-1" : "grid grid-cols-5 items-stretch gap-1"}>
+          {special ? null : <><button
             type="button"
             onClick={() => { setBoosterMessage(""); setPaused(true); setSelectedBooster("time_15s") }}
             disabled={outcome !== "none"}
@@ -605,7 +629,7 @@ export function GameScreen({
           >
             <IconBomb className="h-4 w-4" />
             <span>+1 Bomb</span>
-          </button>
+          </button></>}
           <Button
             size="lg"
             variant="accent"
@@ -618,7 +642,7 @@ export function GameScreen({
             aria-label={`Throw dynamite, ${hud.dynamite} left`}
           >
             <IconBomb className="h-4 w-4" />
-            <span className="gm-nums text-[10px]">{hud.dynamite}</span>
+            <span className="gm-nums text-[10px]">{special ? `Dynamite · ${hud.dynamite} left` : hud.dynamite}</span>
           </Button>
         </div>
       </div>
@@ -636,7 +660,8 @@ export function GameScreen({
               <IconLogOut className="h-5 w-5" />
             </div>
             <h2 id="exit-game-title" className="gm-display text-2xl">Exit this game?</h2>
-            <p className="mt-2 text-sm text-foreground/70">Only Gold from completed levels will be saved. Current Level {hud.level} is unfinished, so its {formatScore(hud.score)} Gold will not count. You will save {formatScore(carryScore)} Gold from Levels {carryScore > 0 ? `1–${Math.max(0, hud.level - 1)}` : "none"}. This run will end.</p>
+            {special ? <p className="mt-2 text-sm text-foreground/70">{playMode === "practice" ? "Practice rounds are never saved." : "Leaving now will not submit a score for this attempt. You can try again any time today."}</p> : null}
+            <p className={special ? "hidden" : "mt-2 text-sm text-foreground/70"}>Only Gold from completed levels will be saved. Current Level {hud.level} is unfinished, so its {formatScore(hud.score)} Gold will not count. You will save {formatScore(carryScore)} Gold from Levels {carryScore > 0 ? `1–${Math.max(0, hud.level - 1)}` : "none"}. This run will end.</p>
             <div className="mt-5 flex gap-2">
               <Button className="flex-1" variant="outline" onClick={() => { setShowExitConfirm(false); setPaused(false) }}>Keep playing</Button>
               <Button className="flex-1" variant="accent" onClick={confirmExit}>Exit & Save</Button>

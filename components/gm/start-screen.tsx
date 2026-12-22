@@ -15,6 +15,10 @@ import {
   StatTile,
 } from "@/components/gm/ui"
 import type { GameRecord } from "@/lib/gm/data"
+import type { ChallengeHistory } from "@/lib/gm/challenges"
+import { RulesDialog } from "@/components/gm/rules-dialog"
+import { ProfileDialog } from "@/components/gm/profile-dialog"
+import { ChallengeDialog } from "@/components/gm/challenge-dialog"
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
@@ -72,7 +76,13 @@ function dateLabel(periodKey: string, period: RankingPeriod) {
     : `${date.toLocaleDateString("en-US", { day: "numeric", month: "short" })} – ${new Date(date.getTime() + 6 * 86400000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`
 }
 
-export function StartScreen({ record, statsError, onPlay, onCasualPlay, playError, forcePlayLimit = false }: { record: GameRecord; statsError?: string; onPlay: () => void; onCasualPlay: () => void; playError?: string; forcePlayLimit?: boolean }) {
+export function StartScreen({ record, statsError, onPlay, onCasualPlay, playError, forcePlayLimit = false, history, onPractice, onStartChallenge, challengeSignal = 0 }: { record: GameRecord; statsError?: string; onPlay: () => void; onCasualPlay: () => void; playError?: string; forcePlayLimit?: boolean; history: ChallengeHistory; onPractice: () => void; onStartChallenge: () => void; challengeSignal?: number }) {
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [challengeOpen, setChallengeOpen] = useState(false)
+  useEffect(() => {
+    if (challengeSignal > 0) setChallengeOpen(true)
+  }, [challengeSignal])
   const [period, setPeriod] = useState<RankingPeriod>("daily")
   const [previousPeriod, setPreviousPeriod] = useState<RankingPeriod>("daily")
   const [winners, setWinners] = useState<WinnersResponse["periods"] | null>(null)
@@ -311,6 +321,15 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
           {fresh ? "Play" : "Play again"}
         </Button>
         {playError ? <p className="-mt-2 text-center text-xs text-destructive">{playError}</p> : null}
+        <div className="gm-anim-fade-up gm-delay-1 grid grid-cols-2 gap-2">
+          <Button variant="outline" onClick={() => setChallengeOpen(true)}>Daily Challenge</Button>
+          <Button variant="outline" onClick={() => setProfileOpen(true)}>Miner Profile</Button>
+          <Button variant="outline" onClick={onPractice}>Practice</Button>
+          <Button variant="outline" onClick={() => setRulesOpen(true)}>Rules and Prizes</Button>
+        </div>
+        <RulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
+        <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} record={record} history={history} username={sdk?.user.username || "Miner"} />
+        <ChallengeDialog open={challengeOpen} onOpenChange={setChallengeOpen} history={history} signedIn={isAuthenticated} onStart={() => { setChallengeOpen(false); onStartChallenge() }} />
         {playAllowance ? (
           <div className="gm-anim-fade-up gm-delay-1 -mt-2 space-y-1 px-1">
             <div className="flex items-center justify-between text-xs font-semibold">

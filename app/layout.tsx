@@ -11,6 +11,7 @@ const baloo = Baloo_2({ subsets: ["latin"], weight: ["600", "700", "800"], displ
 export const metadata: Metadata = {
   title: "Gold Miner Classic",
   description: "Gold Miner Classic — a classic mining arcade game for Pi Network",
+    generator: 'v0.app'
 };
 
 export const viewport: Viewport = {

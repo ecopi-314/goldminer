@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { GmProvider, useGm } from "@/contexts/gm-context"
-import { GameScreen } from "@/components/gm/game-screen"
+import { GameScreen, type RoundResult } from "@/components/gm/game-screen"
+import { PracticeRound } from "@/components/gm/practice-round"
+import { challengeFor, challengeSeed, dayKey, type ChallengeHistory } from "@/lib/gm/challenges"
 import { OverScreen } from "@/components/gm/over-screen"
 import { StartScreen } from "@/components/gm/start-screen"
 import { LoadingScreen } from "@/components/gm/ui"
 import { api } from "@/lib/api"
 import { usePiAuth } from "@/contexts/pi-auth-context"
 
-type Screen = "start" | "starting" | "play" | "over"
-type PlayMode = "ranked" | "casual"
+type Screen = "start" | "starting" | "play" | "over" | "practice"
+type PlayMode = "ranked" | "casual" | "challenge"
 
 function newSeed() {
   return Math.floor(Math.random() * 1_000_000) + 1
@@ -40,7 +42,57 @@ function GoldMiner() {
   const [scoreSubmitStatus, setScoreSubmitStatus] = useState<"idle" | "saving" | "saved" | "failed" | "not-submitted">("idle")
   const [playStartError, setPlayStartError] = useState("")
   const [forcePlayLimit, setForcePlayLimit] = useState(false)
+  const [history, setHistory] = useState<ChallengeHistory>({ days: {} })
+  const [challengeSignal, setChallengeSignal] = useState(0)
   const pendingRunIdRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!accessToken) return
+    let active = true
+    api.get<{ days?: ChallengeHistory["days"] }>("/api/goldminer/challenges/me")
+      .then(({ data }) => {
+        if (active && data?.days && typeof data.days === "object") setHistory((current) => ({ days: { ...data.days, ...current.days } }))
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [accessToken])
+
+  const startChallenge = useCallback(() => {
+    const key = dayKey()
+    const challenge = challengeFor(key)
+    setPlayMode("challenge")
+    setLevel(challenge.level)
+    setSeed(challengeSeed(key))
+    setCarry(0)
+    setBombsRemaining(3)
+    setGoldMultiplier(1)
+    setDiamondMultiplier(1)
+    setScreen("play")
+  }, [])
+
+  const finishChallenge = useCallback((result: RoundResult) => {
+    const key = dayKey()
+    const challenge = challengeFor(key)
+    const progress = Math.round(challenge.progress(result.stats, result.score))
+    setHistory((current) => {
+      const previous = current.days[key]
+      return {
+        days: {
+          ...current.days,
+          [key]: {
+            best: Math.max(previous?.best ?? 0, progress),
+            done: Boolean(previous?.done) || progress >= challenge.goal,
+            attempts: (previous?.attempts ?? 0) + 1,
+          },
+        },
+      }
+    })
+    void api.post("/api/goldminer/challenges/scores", {
+      day: key, challengeId: challenge.id, score: result.score, progress, completed: progress >= challenge.goal,
+    }).catch(() => {})
+    setChallengeSignal((value) => value + 1)
+    setScreen("start")
+  }, [])
   const pendingProgressRef = useRef<number | null>(null)
   const pendingProgressRunIdRef = useRef<string | null>(null)
   const runStartedAt = useRef(Date.now())
@@ -245,7 +297,21 @@ function GoldMiner() {
 
   return (
     <>
-      {screen === "start" ? <StartScreen record={record} statsError={statsError} onPlay={() => startRun("ranked")} onCasualPlay={startCasualRun} playError={playStartError} forcePlayLimit={forcePlayLimit} /> : null}
+      {screen === "start" ? (
+        <StartScreen
+          record={record}
+          statsError={statsError}
+          onPlay={() => startRun("ranked")}
+          onCasualPlay={startCasualRun}
+          playError={playStartError}
+          forcePlayLimit={forcePlayLimit}
+          history={history}
+          onPractice={() => setScreen("practice")}
+          onStartChallenge={startChallenge}
+          challengeSignal={challengeSignal}
+        />
+      ) : null}
+      {screen === "practice" ? <PracticeRound onExit={() => setScreen("start")} /> : null}
       {screen === "starting" ? <LoadingScreen message="Preparing your mine…" /> : null}
       {screen === "play" ? (
         <GameScreen
@@ -264,6 +330,8 @@ function GoldMiner() {
           onActivateBomb={() => setBombsRemaining((count) => count + 1)}
           onUseBomb={() => setBombsRemaining((count) => Math.max(0, count - 1))}
           playMode={playMode}
+          roundOptions={playMode === "challenge" ? { seconds: challengeFor().seconds, target: 1 } : undefined}
+          onFinished={finishChallenge}
         />
       ) : null}
       {screen === "over" ? (

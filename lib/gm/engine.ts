@@ -45,7 +45,30 @@ export interface Spark {
 
 export type GameSoundEvent = "hook" | "gold" | "diamond" | "rock" | "boar" | "bag" | "bonus" | "power" | "carrot" | "bomb" | "barrel" | "victory" | "gameOver"
 
+export interface RunStats {
+  grabs: number
+  gold: number
+  largeGold: number
+  diamonds: number
+  rocks: number
+  boars: number
+  bags: number
+  barrels: number
+  misses: number
+  bombsUsed: number
+}
+
+export function emptyRunStats(): RunStats {
+  return { grabs: 0, gold: 0, largeGold: 0, diamonds: 0, rocks: 0, boars: 0, bags: 0, barrels: 0, misses: 0, bombsUsed: 0 }
+}
+
+export interface RoundOptions {
+  seconds?: number
+  target?: number
+}
+
 export interface GameState {
+  stats: RunStats
   plan: LevelPlan
   score: number
   goldMultiplier: number
@@ -72,9 +95,10 @@ export interface GameState {
   bannerLife: number
 }
 
-export function createGame(level: number, seed: number, bombsRemaining = 3): GameState {
-  const plan = planFor(level)
+export function createGame(level: number, seed: number, bombsRemaining = 3, options?: RoundOptions): GameState {
+  const plan = { ...planFor(level), ...(options?.seconds ? { seconds: options.seconds } : {}), ...(options?.target ? { target: options.target } : {}) }
   return {
+    stats: emptyRunStats(),
     plan,
     score: 0,
     goldMultiplier: 1,
@@ -141,6 +165,7 @@ export function throwDynamite(s: GameState) {
   if (s.phase !== "pull" || !s.grabbed) return
   const tip = clawTip(s)
   s.dynamite -= 1
+  s.stats.bombsUsed += 1
   emitSound(s, "bomb")
   if (s.baseDynamite > 0) s.baseDynamite -= 1
   else if (s.boosterBombs > 0) s.boosterBombs -= 1
@@ -155,6 +180,7 @@ export function throwDynamite(s: GameState) {
 
 function explodeBarrel(s: GameState, barrel: MineItem) {
   emitSound(s, "barrel")
+  s.stats.barrels += 1
   barrel.gone = true
   s.shake = Math.max(s.shake, 12)
   burst(s, barrel.x, barrel.y, "blast", 30)
@@ -176,6 +202,14 @@ function explodeBarrel(s: GameState, barrel: MineItem) {
 
 function collect(s: GameState, item: MineItem) {
   const tip = clawTip(s)
+  s.stats.grabs += 1
+  if (item.kind === "bag") s.stats.bags += 1
+  else if (item.kind === "diamond" || item.carries) s.stats.diamonds += 1
+  else if (item.kind.startsWith("gold_")) {
+    s.stats.gold += 1
+    if (item.kind === "gold_large") s.stats.largeGold += 1
+  } else if (item.kind.startsWith("rock_")) s.stats.rocks += 1
+  else if (item.kind === "boar") s.stats.boars += 1
   if (item.kind === "bag") {
     emitSound(s, "bag")
     const outcome = rollBag(s.rng)
@@ -291,6 +325,7 @@ export function step(s: GameState, dtRaw: number) {
       }
     } else if (s.rope >= MAX_ROPE || tip.x < 6 || tip.x > FIELD_W - 6) {
       s.rope = Math.min(s.rope, MAX_ROPE)
+      s.stats.misses += 1
       s.phase = "recoil"
     }
   } else if (s.phase === "pull") {

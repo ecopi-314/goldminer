@@ -296,4 +296,3 @@ export function sanitizeRecord(blob: unknown): GameRecord {
     lifetime: clampNumber(raw.lifetime, 0, 999999999, 0),
   }
 }
-
