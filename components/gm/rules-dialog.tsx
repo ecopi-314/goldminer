@@ -60,7 +60,7 @@ export function RulesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               <p>Winners must claim their prize with a valid Pi Mainnet wallet. A transaction ID is shown after a successful payout.</p>
             </Section>
             <Section title="Fair play and funding">
-              <p>No betting, wagering or staking is required. The reward funding source has not been independently disclosed; refer to official announcements for updates. Manipulated results may be disqualified.</p>
+              <p>Prizes are funded by a reward pool managed by the game development team, supported by revenue from users who watch rewarded ads to use boosters and make Pi payments for in-game features.</p>
             </Section>
           </TabsContent>
         </Tabs>
