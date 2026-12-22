@@ -25,7 +25,8 @@ export const CHALLENGES: DailyChallenge[] = [
 ]
 
 export function dayKey(date = new Date()): string {
-  const local = new Date(date.getTime() + 7 * 3600000)\n  return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, "0")}-${String(local.getUTCDate()).padStart(2, "0")}`
+  const local = new Date(date.getTime() + 7 * 3600000)
+  return `${local.getUTCFullYear()}-${String(local.getUTCMonth() + 1).padStart(2, "0")}-${String(local.getUTCDate()).padStart(2, "0")}`
 }
 
 function dayNumber(key: string): number {
