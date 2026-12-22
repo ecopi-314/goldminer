@@ -39,7 +39,7 @@ export function RulesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               <p>Bigger gold is worth more but pulls slowly. Diamonds are small, valuable and fast. Rocks are heavy and worth little. Lucky bags hold a surprise. Wild boars move around. Dynamite barrels explode when hit.</p>
             </Section>
             <Section title="Practice and challenges">
-              <p>Practice is a short round with no sign-in. It never counts toward a leaderboard and gives no rewards. Daily challenges have a goal for the Vietnam calendar day (UTC+7) and their own separate leaderboards. Challenge results do not count toward prize rankings.</p>
+              <p>Practice is a short round with no sign-in. It never counts toward any leaderboard or rewards. Daily Challenges have goals that reset each calendar day (UTC+7) and their own separate leaderboards. Challenge results do not count toward prize rankings.</p>
             </Section>
           </TabsContent>
 
