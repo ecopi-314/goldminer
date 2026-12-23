@@ -92,7 +92,6 @@ export function AuthLoadingScreen() {
           >
             View rules and prizes
           </button>
-          <p className="text-xs text-muted-foreground">Practice needs no sign-in. It is not saved, not ranked and gives no rewards.</p>
         </div>
       </div>
       <RulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
