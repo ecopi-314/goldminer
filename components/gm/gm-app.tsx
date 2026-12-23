@@ -64,7 +64,7 @@ function GoldMiner() {
     setPlayStartError("")
     setScreen("starting")
     try {
-      const { data } = await api.post<{ success: boolean; attemptId: string; seed: number; challenge: { id: string; level: number; seconds: number } }>("/api/goldminer/challenges/start", {})
+      const { data } = await api.post<{ success: boolean; attemptId: string; seed: number; challenge: { id: string; level: number; seconds: number; goalScore: number; item: string; itemGoal: number } }>("/api/goldminer/challenges/start", {})
       if (!data?.success || !data.attemptId || !Number.isSafeInteger(data.seed)) throw new Error("The server did not reserve a challenge attempt")
       const localChallenge = challengeFor(dayKey())
       if (data.challenge.id !== localChallenge.id) throw new Error("Daily challenge schedule mismatch. Please reload the app.")
@@ -95,17 +95,22 @@ function GoldMiner() {
       return
     }
     try {
-      const { data } = await api.post<{ success: boolean; progress: number; completed: boolean; attemptsRemaining?: number }>("/api/goldminer/challenges/finish", {
+      const { data } = await api.post<{ success: boolean; recorded: boolean; completed: boolean; score: number | null; attemptsRemaining?: number }>("/api/goldminer/challenges/finish", {
         attemptId,
         score: Math.max(0, Math.floor(result.score)),
         stats: result.stats,
         durationSeconds: Math.max(1, Math.round((Date.now() - challengeStartedAt) / 1000)),
       })
       if (!data?.success) throw new Error("Challenge result was not confirmed by the server")
-      setHistory((current) => {
-        const previous = current.days[key]
-        return { days: { ...current.days, [key]: { best: Math.max(previous?.best ?? 0, data.progress), done: Boolean(previous?.done) || data.completed, attempts: data.attemptsRemaining === undefined ? Math.max(previous?.attempts ?? 0, 1) : 3 - data.attemptsRemaining } } }
-      })
+      if (data.completed) {
+        setHistory((current) => {
+          const previous = current.days[key]
+          return { days: { ...current.days, [key]: { best: Math.max(previous?.best ?? 0, Math.max(0, Math.floor(result.score))), done: true, attempts: data.attemptsRemaining === undefined ? Math.max(previous?.attempts ?? 0, 1) : 3 - data.attemptsRemaining } } }
+        })
+        setPlayStartError("Challenge Completed! Your score has been recorded.")
+      } else {
+        setPlayStartError("Challenge Failed — you did not meet the challenge requirements.")
+      }
     } catch (error) {
       const apiError = error as { data?: { error?: string }; message?: string }
       const reason = apiError.data?.error || apiError.message || "Unknown verification error"

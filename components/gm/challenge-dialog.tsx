@@ -18,13 +18,14 @@ function timeLeftLabel(ms: number) {
 }
 
 export function ChallengeDialog({
-  open, onOpenChange, history, signedIn, onStart,
+  open, onOpenChange, history, signedIn, onStart, message,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   history: ChallengeHistory
   signedIn: boolean
   onStart: () => void
+  message?: string
 }) {
   const today = dayKey()
   const challenge = challengeFor(today)
@@ -43,7 +44,6 @@ export function ChallengeDialog({
     return () => { active = false }
   }, [open, today])
 
-  const progressPct = entry ? Math.min(100, Math.round((entry.best / challenge.goal) * 100)) : 0
   const attemptsUsed = Math.min(3, entry?.attempts ?? 0)
   const attemptsLeft = Math.max(0, 3 - attemptsUsed)
 
@@ -56,6 +56,7 @@ export function ChallengeDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-3 rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-3">
+          {message ? <p role="status" className="rounded-lg border border-primary/30 bg-card px-3 py-2 text-sm font-semibold text-foreground">{message}</p> : null}
           <div>
             <p className="gm-display text-xl">{challenge.title}</p>
             <p className="text-sm text-foreground/75">{challenge.objective}</p>
@@ -65,11 +66,8 @@ export function ChallengeDialog({
           {entry ? (
             <div>
               <div className="flex justify-between text-xs font-semibold">
-                <span>{entry.done ? "Completed" : "Best attempt"}</span>
-                <span className="gm-nums">{formatScore(entry.best)} / {formatScore(challenge.goal)} {challenge.unit}</span>
-              </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-card">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${progressPct}%` }} />
+                <span>{entry.done ? "Completed · Best score" : "Best qualified score"}</span>
+                <span className="gm-nums">{formatScore(entry.best)}</span>
               </div>
             </div>
           ) : null}
@@ -83,7 +81,7 @@ export function ChallengeDialog({
 
         <div>
           <h3 className="gm-display mb-1 text-base">Challenge leaderboard</h3>
-          <p className="mb-2 text-xs text-foreground/55">Separate from the main leaderboard. Only verified eligible attempts count. Best result ranks first; ties go to the earlier result.</p>
+          <p className="mb-2 text-xs text-foreground/55">Separate from the main leaderboard. Only verified eligible attempts count. Only qualified runs are ranked by Score (highest first); ties go to the earlier achievement.</p>
           {unavailable ? (
             <p className="text-sm text-foreground/60">The challenge leaderboard is not available right now. Your attempts are still counted on your profile.</p>
           ) : rows === null ? (

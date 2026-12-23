@@ -342,7 +342,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
         </div>
         <RulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
         <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} record={record} history={history} username={sdk?.user.username || "Miner"} />
-        <ChallengeDialog open={challengeOpen} onOpenChange={setChallengeOpen} history={history} signedIn={isAuthenticated} onStart={() => { setChallengeOpen(false); onStartChallenge() }} />
+        <ChallengeDialog open={challengeOpen} onOpenChange={setChallengeOpen} history={history} signedIn={isAuthenticated} message={playError} onStart={() => { setChallengeOpen(false); onStartChallenge() }} />
         {playAllowance ? (
           <div className="gm-anim-fade-up gm-delay-1 -mt-2 space-y-1 px-1">
             <div className="flex items-center justify-between text-xs font-semibold">
