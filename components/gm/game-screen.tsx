@@ -435,11 +435,15 @@ export function GameScreen({
         <div className="rounded-2xl border-2 border-[color:var(--gm-line)] bg-card px-2.5 py-2 shadow-[0_4px_0_rgba(0,0,0,0.25)]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              {playMode !== "challenge" ? (
+              {playMode === "challenge" ? (
+                <span className="gm-display rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
+                  Challenge
+                </span>
+              ) : (
                 <span className="gm-display rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
                   {playMode === "practice" ? "Practice" : `Level ${hud.level}`}
                 </span>
-              ) : null}
+              )}
               {special ? null : (
                 <span className="flex items-center gap-1 text-xs font-semibold text-foreground/70">
                   <IconTarget className="h-3.5 w-3.5" />
@@ -515,11 +519,6 @@ export function GameScreen({
 
           {playMode === "challenge" ? (
             <div className="mt-2">
-              <div className="mb-1">
-                <span className="gm-display inline-flex rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
-                  Daily Challenge
-                </span>
-              </div>
               <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-secondary/70 px-2.5 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-bold leading-tight text-foreground">{challengeTitle}</p>
