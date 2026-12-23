@@ -44,6 +44,8 @@ export function ChallengeDialog({
   }, [open, today])
 
   const progressPct = entry ? Math.min(100, Math.round((entry.best / challenge.goal) * 100)) : 0
+  const attemptsUsed = Math.min(3, entry?.attempts ?? 0)
+  const attemptsLeft = Math.max(0, 3 - attemptsUsed)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -57,7 +59,8 @@ export function ChallengeDialog({
           <div>
             <p className="gm-display text-xl">{challenge.title}</p>
             <p className="text-sm text-foreground/75">{challenge.objective}</p>
-            <p className="mt-1 text-xs text-foreground/55">{challenge.seconds} seconds · same mine for every player today</p>
+            <p className="mt-1 text-xs text-foreground/55">{challenge.seconds} seconds · same mine and seed for everyone today</p>
+            <p className="mt-1 text-xs font-semibold text-primary">Prize: 1 Pi · 3 official attempts · Boosters disabled</p>
           </div>
           {entry ? (
             <div>
@@ -70,17 +73,17 @@ export function ChallengeDialog({
               </div>
             </div>
           ) : null}
-          <p className="text-xs text-foreground/60">Streak: {streakOf(history)} day(s). Challenges are free, do not use your daily plays, and never require a payment.</p>
-          <Button size="lg" className="w-full" onClick={onStart} disabled={!signedIn}>
+          <p className="text-xs text-foreground/60">Attempts remaining: {attemptsLeft}/3 · Streak: {streakOf(history)} day(s). Daily Challenge is separate from the main leaderboard and does not use your regular plays.</p>
+          <Button size="lg" className="w-full" onClick={onStart} disabled={!signedIn || attemptsLeft <= 0}>
             <IconPlay className="h-5 w-5" />
-            {entry ? "Try again" : "Start challenge"}
+            {attemptsLeft <= 0 ? "No attempts remaining" : entry ? "Try again" : "Start challenge"}
           </Button>
           {!signedIn ? <p className="text-center text-xs text-foreground/60">Sign in with Pi to play and appear on the challenge leaderboard.</p> : null}
         </div>
 
         <div>
           <h3 className="gm-display mb-1 text-base">Challenge leaderboard</h3>
-          <p className="mb-2 text-xs text-foreground/55">Separate from the main leaderboard. Ranked by challenge score, then earliest finish.</p>
+          <p className="mb-2 text-xs text-foreground/55">Separate from the main leaderboard. Only verified eligible attempts count. Best result ranks first; ties go to the earlier result.</p>
           {unavailable ? (
             <p className="text-sm text-foreground/60">The challenge leaderboard is not available right now. Your attempts are still counted on your profile.</p>
           ) : rows === null ? (

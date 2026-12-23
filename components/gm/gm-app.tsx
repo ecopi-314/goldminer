@@ -44,6 +44,8 @@ function GoldMiner() {
   const [forcePlayLimit, setForcePlayLimit] = useState(false)
   const [history, setHistory] = useState<ChallengeHistory>({ days: {} })
   const [challengeSignal, setChallengeSignal] = useState(0)
+  const [challengeAttemptId, setChallengeAttemptId] = useState<string | null>(null)
+  const [challengeStartedAt, setChallengeStartedAt] = useState(0)
   const pendingRunIdRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -51,48 +53,69 @@ function GoldMiner() {
     let active = true
     api.get<{ days?: ChallengeHistory["days"] }>("/api/goldminer/challenges/me")
       .then(({ data }) => {
-        if (active && data?.days && typeof data.days === "object") setHistory((current) => ({ days: { ...data.days, ...current.days } }))
+        if (active && data?.days && typeof data.days === "object") setHistory((current) => ({ days: { ...current.days, ...data.days } }))
       })
       .catch(() => {})
     return () => { active = false }
+  }, [accessToken, challengeSignal])
+
+  const startChallenge = useCallback(async () => {
+    if (!accessToken) return
+    setPlayStartError("")
+    setScreen("starting")
+    try {
+      const { data } = await api.post<{ success: boolean; attemptId: string; seed: number; challenge: { id: string; level: number; seconds: number } }>("/api/goldminer/challenges/start", {})
+      if (!data?.success || !data.attemptId || !Number.isSafeInteger(data.seed)) throw new Error("The server did not reserve a challenge attempt")
+      const localChallenge = challengeFor(dayKey())
+      if (data.challenge.id !== localChallenge.id) throw new Error("Daily challenge schedule mismatch. Please reload the app.")
+      setChallengeAttemptId(data.attemptId)
+      setChallengeStartedAt(Date.now())
+      setPlayMode("challenge")
+      setLevel(data.challenge.level)
+      setSeed(data.seed)
+      setCarry(0)
+      setBombsRemaining(3)
+      setGoldMultiplier(1)
+      setDiamondMultiplier(1)
+      setScreen("play")
+    } catch (error) {
+      const apiError = error as { data?: { error?: string; code?: string } }
+      setPlayStartError(apiError.data?.error || (error instanceof Error ? error.message : "Unable to start Daily Challenge"))
+      setScreen("start")
+      setChallengeSignal((value) => value + 1)
+    }
   }, [accessToken])
 
-  const startChallenge = useCallback(() => {
+  const finishChallenge = useCallback(async (result: RoundResult) => {
     const key = dayKey()
-    const challenge = challengeFor(key)
-    setPlayMode("challenge")
-    setLevel(challenge.level)
-    setSeed(challengeSeed(key))
-    setCarry(0)
-    setBombsRemaining(3)
-    setGoldMultiplier(1)
-    setDiamondMultiplier(1)
-    setScreen("play")
-  }, [])
-
-  const finishChallenge = useCallback((result: RoundResult) => {
-    const key = dayKey()
-    const challenge = challengeFor(key)
-    const progress = Math.round(challenge.progress(result.stats, result.score))
-    setHistory((current) => {
-      const previous = current.days[key]
-      return {
-        days: {
-          ...current.days,
-          [key]: {
-            best: Math.max(previous?.best ?? 0, progress),
-            done: Boolean(previous?.done) || progress >= challenge.goal,
-            attempts: (previous?.attempts ?? 0) + 1,
-          },
-        },
-      }
-    })
-    void api.post("/api/goldminer/challenges/scores", {
-      day: key, challengeId: challenge.id, score: result.score, progress, completed: progress >= challenge.goal,
-    }).catch(() => {})
-    setChallengeSignal((value) => value + 1)
-    setScreen("start")
-  }, [])
+    const attemptId = challengeAttemptId
+    if (!attemptId) {
+      setPlayStartError("Challenge attempt reference is missing. Please contact support.")
+      setScreen("start")
+      return
+    }
+    try {
+      const { data } = await api.post<{ success: boolean; progress: number; completed: boolean; attemptsRemaining?: number }>("/api/goldminer/challenges/finish", {
+        attemptId,
+        score: Math.max(0, Math.floor(result.score)),
+        stats: result.stats,
+        durationSeconds: Math.max(1, Math.round((Date.now() - challengeStartedAt) / 1000)),
+      })
+      if (!data?.success) throw new Error("Challenge result was not confirmed by the server")
+      setHistory((current) => {
+        const previous = current.days[key]
+        return { days: { ...current.days, [key]: { best: Math.max(previous?.best ?? 0, data.progress), done: Boolean(previous?.done) || data.completed, attempts: data.attemptsRemaining === undefined ? Math.max(previous?.attempts ?? 0, 1) : 3 - data.attemptsRemaining } } }
+      })
+    } catch (error) {
+      console.error("[Gold Miner] Daily Challenge result could not be confirmed:", error)
+      setPlayStartError("Your challenge result could not be verified. This attempt has been used; please try again if you have attempts remaining.")
+    } finally {
+      setChallengeAttemptId(null)
+      setChallengeStartedAt(0)
+      setChallengeSignal((value) => value + 1)
+      setScreen("start")
+    }
+  }, [challengeAttemptId, challengeStartedAt])
   const pendingProgressRef = useRef<number | null>(null)
   const pendingProgressRunIdRef = useRef<string | null>(null)
   const runStartedAt = useRef(Date.now())
@@ -289,9 +312,17 @@ function GoldMiner() {
   )
 
   const handleQuit = useCallback(() => {
+    // An official challenge attempt is consumed even when the player exits early.
+    if (playMode === "challenge") {
+      setChallengeAttemptId(null)
+      setChallengeStartedAt(0)
+      setChallengeSignal((value) => value + 1)
+      setScreen("start")
+      return
+    }
     // Exiting mid-level banks only the carry from fully completed levels.
     handleFailed(0, Math.max(0, level - 1))
-  }, [handleFailed, level])
+  }, [handleFailed, level, playMode])
 
   if (!ready) return <LoadingScreen message="Opening the mine…" />
 
@@ -330,7 +361,7 @@ function GoldMiner() {
           onActivateBomb={() => setBombsRemaining((count) => count + 1)}
           onUseBomb={() => setBombsRemaining((count) => Math.max(0, count - 1))}
           playMode={playMode}
-          roundOptions={playMode === "challenge" ? { seconds: challengeFor().seconds, target: 1 } : undefined}
+          roundOptions={playMode === "challenge" ? { seconds: challengeFor().seconds, target: 100000000 } : undefined}
           onFinished={finishChallenge}
         />
       ) : null}

@@ -437,9 +437,9 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             <div>
               <div className="flex items-center gap-2">
                 <IconTrophy className="h-5 w-5 text-primary" />
-                <h2 className="gm-display text-xl">Final Daily Challenge Winner</h2>
+                <h2 className="gm-display text-xl">Daily Challenge Winner</h2>
               </div>
-              <p className="mt-1 text-xs text-foreground/60">Verified winner · 2 π prize</p>
+              <p className="mt-1 text-xs text-foreground/60">Verified winner · 1 π prize</p>
             </div>
             <span className="rounded-full border border-[color:var(--gm-line)] bg-secondary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground/65">Daily</span>
           </div>
