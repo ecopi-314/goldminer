@@ -65,6 +65,8 @@ export function emptyRunStats(): RunStats {
 export interface RoundOptions {
   seconds?: number
   target?: number
+  /** Uses the isolated Daily Mining Championship item layout. */
+  challenge?: boolean
 }
 
 export interface GameState {
@@ -113,7 +115,7 @@ export function createGame(level: number, seed: number, bombsRemaining = 3, opti
     dir: 1,
     rope: ROPE_MIN,
     phase: "swing",
-    items: buildMine(level, seed),
+    items: buildMine(level, seed, options?.challenge ? "challenge" : "normal"),
     grabbed: null,
     floaters: [],
     sparks: [],

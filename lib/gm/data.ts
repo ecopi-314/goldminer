@@ -120,7 +120,7 @@ function makeItem(kind: ItemKind, x: number, y: number, carries = false): MineIt
 }
 
 /** Builds a fresh, non-overlapping mine layout for the given level. */
-export function buildMine(level: number, seed: number): MineItem[] {
+export function buildMine(level: number, seed: number, mode: "normal" | "challenge" = "normal"): MineItem[] {
   const plan = planFor(level)
   const rng = mulberry32(seed * 7919 + level * 104729)
   const items: MineItem[] = []
@@ -150,12 +150,15 @@ export function buildMine(level: number, seed: number): MineItem[] {
     return false
   }
 
-  const smalls = 5 + Math.round(rng() * 2)
-  const mediums = 3 + Math.min(3, Math.floor(level / 2))
-  const larges = 2 + Math.min(3, Math.floor(level / 3))
-  const diamonds = level >= 4
+  // Daily Mining Championship has its own deterministic collectible layout.
+  // The normal game keeps the original level-based spawn formulas unchanged.
+  const isChallenge = mode === "challenge"
+  const smalls = isChallenge ? 6 : 5 + Math.round(rng() * 2)
+  const mediums = isChallenge ? 5 : 3 + Math.min(3, Math.floor(level / 2))
+  const larges = isChallenge ? 4 : 2 + Math.min(3, Math.floor(level / 3))
+  const diamonds = isChallenge ? 5 : (level >= 4
     ? 1 + Math.min(9, Math.floor(level / 2))
-    : 0
+    : 0)
   // Obstacles scale gradually with level to make later mines more demanding.
   // Add one small rock from the start, then increase medium/large rocks at
   // higher levels so the opening levels remain approachable.
@@ -164,7 +167,9 @@ export function buildMine(level: number, seed: number): MineItem[] {
   const largeRocks = 1 + Math.min(3, Math.floor(level / 5))
   const bags = 1 + Math.min(2, Math.floor(level / 3))
   const barrels = Math.min(5, Math.floor(level / 2))
-  const boars = level >= 3 ? 1 + Math.min(2, Math.floor((level - 3) / 3)) : 0
+  const boars = isChallenge
+    ? 3 + Math.floor(rng() * 2)
+    : (level >= 3 ? 1 + Math.min(2, Math.floor((level - 3) / 3)) : 0)
   
   const spawnList: ItemKind[] = []
 
@@ -188,16 +193,18 @@ export function buildMine(level: number, seed: number): MineItem[] {
   }
 
   for (const kind of spawnList) {
-    place(kind)
+    // Challenge maps use tighter spacing and more placement attempts so the
+    // fixed objective inventory is not silently reduced by placement failures.
+    place(kind, 0, false, isChallenge ? 700 : 90, isChallenge ? 4 : 12)
   }
 
 
   for (let i = 0; i < boars; i += 1) {
     const r = ITEM_SPEC.boar.r
-    for (let tries = 0; tries < 60; tries += 1) {
+    for (let tries = 0; tries < (isChallenge ? 900 : 60); tries += 1) {
       const y = plan.minY + 30 + rng() * (FIELD_H - 70 - plan.minY)
       const x = 60 + rng() * (FIELD_W - 120)
-      if (fits(x, y, r)) {
+      if (fits(x, y, r, isChallenge ? 4 : 12)) {
         const boar = makeItem("boar", x, y, rng() < 0.45)
         boar.vx = rng() < 0.5 ? -26 - rng() * 16 : 26 + rng() * 16
         boar.minX = 24
@@ -225,7 +232,7 @@ export function buildMine(level: number, seed: number): MineItem[] {
   let topUpCount = 0
   const maxTopUps = 160
 
-  while (currentValue < requiredValue && topUpCount < maxTopUps) {
+  while (!isChallenge && currentValue < requiredValue && topUpCount < maxTopUps) {
     const kind = collectibleKinds[Math.floor(rng() * collectibleKinds.length)]
     if (place(kind, 0, false, 300, 1)) {
       currentValue += ITEM_SPEC[kind].points
