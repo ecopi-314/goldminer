@@ -3,19 +3,13 @@
 import { useEffect, useState } from "react"
 import { api } from "@/lib/api"
 import { formatScore } from "@/lib/gm/data"
-import { challengeFor, dayKey, msUntilNextChallenge, streakOf, type ChallengeHistory } from "@/lib/gm/challenges"
+import { challengeFor, dayKey, streakOf, type ChallengeHistory } from "@/lib/gm/challenges"
 import { Button, IconPlay } from "@/components/gm/ui"
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 
 type Row = { rank: number; username: string; score: number; itemCount: number }
-
-function timeLeftLabel(ms: number) {
-  const hours = Math.floor(ms / 3600000)
-  const minutes = Math.floor((ms % 3600000) / 60000)
-  return `${hours}h ${minutes}m`
-}
 
 export function ChallengeDialog({
   open, onOpenChange, history, signedIn, onStart, message,
@@ -52,7 +46,7 @@ export function ChallengeDialog({
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="gm-display text-2xl">Daily Challenge</DialogTitle>
-          <DialogDescription>Skill-based goals that change every day. Resets in {timeLeftLabel(msUntilNextChallenge())}.</DialogDescription>
+          <DialogDescription>Skill-based goals that change every day.</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-col gap-3 rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-3">

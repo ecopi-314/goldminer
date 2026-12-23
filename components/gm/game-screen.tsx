@@ -514,12 +514,13 @@ export function GameScreen({
           </div>
 
           {playMode === "challenge" ? (
-            <div className="mt-2 flex min-w-0 items-center justify-between gap-2 rounded-lg bg-secondary/70 px-2.5 py-2">
-              <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-semibold uppercase leading-tight tracking-wide text-foreground/55">Today's Challenge</p>
-                <p className="truncate text-[13px] font-bold leading-tight text-foreground">{challengeTitle}</p>
-              </div>
-              <div className="shrink-0 border-l border-[color:var(--gm-line)] pl-2.5">
+            <div className="mt-2">
+              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-foreground/75">Daily Challenge</p>
+              <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-secondary/70 px-2.5 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-bold leading-tight text-foreground">{challengeTitle}</p>
+                </div>
+                <div className="shrink-0 border-l border-[color:var(--gm-line)] pl-2.5">
                 <p className="text-[9px] font-semibold uppercase leading-tight tracking-wide text-foreground/55">Score</p>
                 <p className="gm-nums text-[15px] font-bold leading-tight text-primary">{formatScore(hud.score)}/{formatScore(challengeScoreGoal ?? 0)}</p>
               </div>
@@ -529,6 +530,7 @@ export function GameScreen({
                   <p className="gm-nums text-[15px] font-bold leading-tight text-accent-foreground">{hud.stats[challengeItem]}/{challengeItemGoal ?? 0}</p>
                 </div>
               ) : null}
+              </div>
             </div>
           ) : (
             <div className="mt-2.5 flex items-end justify-between gap-3">
