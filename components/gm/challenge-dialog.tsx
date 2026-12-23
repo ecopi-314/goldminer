@@ -82,7 +82,6 @@ export function ChallengeDialog({
         <div>
           <h3 className="gm-display mb-1 text-base">Challenge leaderboard</h3>
           <div className="mb-1 flex justify-end gap-5 pr-1 text-[10px] font-bold uppercase tracking-wide text-foreground/50"><span className="w-16 text-center">{challenge.item === "boars" ? "Boars" : challenge.item === "diamonds" ? "Diamonds" : "Large gold"}</span><span className="w-20 text-right">Score</span></div>
-          <p className="mb-2 text-xs text-foreground/55">Separate from the main leaderboard. Only verified eligible attempts count. Only qualified runs are ranked by Score (highest first); ties go to the earlier achievement.</p>
           {unavailable ? (
             <p className="text-sm text-foreground/60">The challenge leaderboard is not available right now. Your attempts are still counted on your profile.</p>
           ) : rows === null ? (

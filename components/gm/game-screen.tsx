@@ -435,11 +435,10 @@ export function GameScreen({
         <div className="rounded-2xl border-2 border-[color:var(--gm-line)] bg-card px-2.5 py-2 shadow-[0_4px_0_rgba(0,0,0,0.25)]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="gm-display rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
-                {playMode === "practice" ? "Practice" : playMode === "challenge" ? "Daily Challenge" : `Level ${hud.level}`}
-              </span>
-              {playMode === "challenge" && challengeTitle ? (
-                <span className="truncate text-sm font-bold text-foreground">Today's Challenge: {challengeTitle}</span>
+              {playMode !== "challenge" ? (
+                <span className="gm-display rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
+                  {playMode === "practice" ? "Practice" : `Level ${hud.level}`}
+                </span>
               ) : null}
               {special ? null : (
                 <span className="flex items-center gap-1 text-xs font-semibold text-foreground/70">
@@ -514,20 +513,30 @@ export function GameScreen({
             </div>
           </div>
 
-          <div className="mt-2.5 flex items-end justify-between gap-3">
-            <div className="flex items-end gap-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/60">Score</p>
-                <p className="gm-display gm-nums text-2xl leading-none text-primary">{formatScore(hud.score)}{playMode === "challenge" && challengeScoreGoal ? `/${formatScore(challengeScoreGoal)}` : ""}</p>
+          {playMode === "challenge" ? (
+            <div className="mt-2 flex min-w-0 items-center justify-between gap-2 rounded-lg bg-secondary/70 px-2.5 py-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] font-semibold uppercase leading-tight tracking-wide text-foreground/55">Today's Challenge</p>
+                <p className="truncate text-[13px] font-bold leading-tight text-foreground">{challengeTitle}</p>
               </div>
-              {playMode === "challenge" && challengeItem ? (
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/60">{challengeItem === "boars" ? "Boar" : challengeItem === "diamonds" ? "Diamond" : "Large gold"}</p>
-                  <p className="gm-display gm-nums text-2xl leading-none text-accent-foreground">{hud.stats[challengeItem]}/{challengeItemGoal ?? 0}</p>
+              <div className="shrink-0 border-l border-[color:var(--gm-line)] pl-2.5">
+                <p className="text-[9px] font-semibold uppercase leading-tight tracking-wide text-foreground/55">Score</p>
+                <p className="gm-nums text-[15px] font-bold leading-tight text-primary">{formatScore(hud.score)}/{formatScore(challengeScoreGoal ?? 0)}</p>
+              </div>
+              {challengeItem ? (
+                <div className="shrink-0 border-l border-[color:var(--gm-line)] pl-2.5">
+                  <p className="text-[9px] font-semibold uppercase leading-tight tracking-wide text-foreground/55">{challengeItem === "boars" ? "Boar" : challengeItem === "diamonds" ? "Diamond" : "Large gold"}</p>
+                  <p className="gm-nums text-[15px] font-bold leading-tight text-accent-foreground">{hud.stats[challengeItem]}/{challengeItemGoal ?? 0}</p>
                 </div>
               ) : null}
             </div>
-            <div className="flex items-center gap-2">
+          ) : (
+            <div className="mt-2.5 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/60">Score</p>
+                <p className="gm-display gm-nums text-2xl leading-none text-primary">{formatScore(hud.score)}</p>
+              </div>
+              <div className="flex items-center gap-2">
               {hud.goldMultiplier > 1 ? (
                 <span className="rounded-full bg-primary px-2 py-1 text-[11px] font-bold text-primary-foreground">Gold ×2</span>
               ) : null}
@@ -545,8 +554,9 @@ export function GameScreen({
                   Total {formatScore(total)}
                 </span>
               )}
+              </div>
             </div>
-          </div>
+          )}
           {special ? null : (
             <div className="mt-2">
               <ProgressBar pct={pct} />
