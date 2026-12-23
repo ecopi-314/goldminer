@@ -205,13 +205,21 @@ function explodeBarrel(s: GameState, barrel: MineItem) {
 function collect(s: GameState, item: MineItem) {
   const tip = clawTip(s)
   s.stats.grabs += 1
-  if (item.kind === "bag") s.stats.bags += 1
-  else if (item.kind === "diamond" || item.carries) s.stats.diamonds += 1
-  else if (item.kind.startsWith("gold_")) {
+  if (item.kind === "bag") {
+    s.stats.bags += 1
+  } else if (item.kind === "boar") {
+    // A boar may carry a diamond. Count the captured animal and its cargo
+    // independently so Boar Hunter progress is never lost.
+    s.stats.boars += 1
+    if (item.carries) s.stats.diamonds += 1
+  } else if (item.kind === "diamond" || item.carries) {
+    s.stats.diamonds += 1
+  } else if (item.kind.startsWith("gold_")) {
     s.stats.gold += 1
     if (item.kind === "gold_large") s.stats.largeGold += 1
-  } else if (item.kind.startsWith("rock_")) s.stats.rocks += 1
-  else if (item.kind === "boar") s.stats.boars += 1
+  } else if (item.kind.startsWith("rock_")) {
+    s.stats.rocks += 1
+  }
   if (item.kind === "bag") {
     emitSound(s, "bag")
     const outcome = rollBag(s.rng)

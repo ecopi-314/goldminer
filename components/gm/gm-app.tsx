@@ -107,8 +107,10 @@ function GoldMiner() {
         return { days: { ...current.days, [key]: { best: Math.max(previous?.best ?? 0, data.progress), done: Boolean(previous?.done) || data.completed, attempts: data.attemptsRemaining === undefined ? Math.max(previous?.attempts ?? 0, 1) : 3 - data.attemptsRemaining } } }
       })
     } catch (error) {
-      console.error("[Gold Miner] Daily Challenge result could not be confirmed:", error)
-      setPlayStartError("Your challenge result could not be verified. This attempt has been used; please try again if you have attempts remaining.")
+      const apiError = error as { data?: { error?: string }; message?: string }
+      const reason = apiError.data?.error || apiError.message || "Unknown verification error"
+      console.error("[Gold Miner] Daily Challenge result could not be confirmed:", reason, error)
+      setPlayStartError(`Your challenge result could not be verified: ${reason}. This attempt has been used; please try again if you have attempts remaining.`)
     } finally {
       setChallengeAttemptId(null)
       setChallengeStartedAt(0)
