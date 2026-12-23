@@ -27,6 +27,8 @@ type RankingPeriod = "daily" | "weekly" | "monthly"
 type BoardRow = { rank: number; username: string; score: number; level: number; runs: number }
 type Winner = { rank: number; username: string; amountPi: number; score: number; txid?: string | null }
 type WinnersResponse = { success: boolean; periods: Record<RankingPeriod, { periodKey: string; winners: Winner[] }> }
+type ChallengeWinner = { dayKey: string; username: string; challengeTitle: string; achievement: number; unit: string; amountPi: number; txid: string | null }
+type ChallengeWinnerResponse = { success: boolean; winner: ChallengeWinner | null }
 type BoardResponse = { success: boolean; period: RankingPeriod; leaderboard: BoardRow[] }
 type RankResponse = { success: boolean; period: RankingPeriod; periodKey: string; rank: number | null; totalPlayers: number }
 type ClaimReceipt = {
@@ -86,6 +88,8 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
   const [period, setPeriod] = useState<RankingPeriod>("daily")
   const [previousPeriod, setPreviousPeriod] = useState<RankingPeriod>("daily")
   const [winners, setWinners] = useState<WinnersResponse["periods"] | null>(null)
+  const [challengeWinner, setChallengeWinner] = useState<ChallengeWinner | null>(null)
+  const [loadingChallengeWinner, setLoadingChallengeWinner] = useState(true)
   const [leaderboard, setLeaderboard] = useState<BoardRow[]>([])
   const [myRank, setMyRank] = useState<RankResponse | null>(null)
   const [loadingWinners, setLoadingWinners] = useState(true)
@@ -178,6 +182,15 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
       .then(({ data }) => { if (active && data.success) setWinners(data.periods) })
       .catch((error) => console.error("[Gold Miner] Could not load public winners:", error))
       .finally(() => { if (active) setLoadingWinners(false) })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    api.get<ChallengeWinnerResponse>("/api/goldminer/challenges/public-winner")
+      .then(({ data }) => { if (active && data.success) setChallengeWinner(data.winner) })
+      .catch((error) => console.error("[Gold Miner] Could not load Daily Challenge winner:", error))
+      .finally(() => { if (active) setLoadingChallengeWinner(false) })
     return () => { active = false }
   }, [])
 
@@ -416,6 +429,42 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
           </div>
           <div className="border-t-2 border-[color:var(--gm-line)] bg-secondary/70 px-4 py-2.5 text-center text-[10px] text-foreground/55">
             Final results from completed periods · Current rankings below may change
+          </div>
+        </Card>
+
+        <Card className="gm-anim-fade-up gm-delay-1 !p-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-4 pt-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <IconTrophy className="h-5 w-5 text-primary" />
+                <h2 className="gm-display text-xl">Final Daily Challenge Winner</h2>
+              </div>
+              <p className="mt-1 text-xs text-foreground/60">Verified winner · 2 π prize</p>
+            </div>
+            <span className="rounded-full border border-[color:var(--gm-line)] bg-secondary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground/65">Daily</span>
+          </div>
+          <div className="px-4 pb-3 pt-3">
+            {loadingChallengeWinner ? (
+              <p className="py-3 text-center text-xs text-foreground/50">Loading final challenge result…</p>
+            ) : challengeWinner ? (
+              <div className="flex items-center gap-3 border-b border-[color:var(--gm-line)] py-2">
+                <span className="gm-nums w-7 text-center text-lg font-bold text-primary">#1</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">{challengeWinner.username}</p>
+                  <p className="text-[10px] text-foreground/55">{challengeWinner.challengeTitle} · {dateLabel(challengeWinner.dayKey, "daily")}</p>
+                  <p className="text-[10px] text-foreground/65">Achievement: <span className="gm-nums">{formatScore(challengeWinner.achievement)} {challengeWinner.unit}</span></p>
+                  {challengeWinner.txid ? (
+                    <a href={`https://blockexplorer.minepi.com/transactions/${encodeURIComponent(challengeWinner.txid)}`} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-primary underline decoration-primary/50 underline-offset-2">TxID: {`${challengeWinner.txid.slice(0, 8)}…${challengeWinner.txid.slice(-6)}`}</a>
+                  ) : null}
+                </div>
+                <span className="gm-nums text-sm font-bold text-primary">{challengeWinner.amountPi} π</span>
+              </div>
+            ) : (
+              <p className="py-3 text-center text-xs text-foreground/50">No verified Daily Challenge winner yet.</p>
+            )}
+          </div>
+          <div className="border-t-2 border-[color:var(--gm-line)] bg-secondary/70 px-4 py-2.5 text-center text-[10px] text-foreground/55">
+            Only verified and successfully paid challenge winners are displayed
           </div>
         </Card>
 
