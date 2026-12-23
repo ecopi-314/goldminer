@@ -515,7 +515,11 @@ export function GameScreen({
 
           {playMode === "challenge" ? (
             <div className="mt-2">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-foreground/75">Daily Challenge</p>
+              <div className="mb-1">
+                <span className="gm-display inline-flex rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
+                  Daily Challenge
+                </span>
+              </div>
               <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-secondary/70 px-2.5 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-bold leading-tight text-foreground">{challengeTitle}</p>
