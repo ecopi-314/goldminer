@@ -4,14 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { GmProvider, useGm } from "@/contexts/gm-context"
 import { GameScreen, type RoundResult } from "@/components/gm/game-screen"
 import { PracticeRound } from "@/components/gm/practice-round"
-import { challengeFor, challengeSeed, dayKey, type ChallengeHistory } from "@/lib/gm/challenges"
+import { challengeFor, challengeSeed, dayKey, type ChallengeHistory } from "@/lib/gm/challenges"\nimport { formatScore } from "@/lib/gm/data"
 import { OverScreen } from "@/components/gm/over-screen"
 import { StartScreen } from "@/components/gm/start-screen"
 import { LoadingScreen } from "@/components/gm/ui"
 import { api } from "@/lib/api"
 import { usePiAuth } from "@/contexts/pi-auth-context"
 
-type Screen = "start" | "starting" | "play" | "over" | "practice"
+type Screen = "start" | "starting" | "play" | "over" | "practice" | "challenge-result"
 type PlayMode = "ranked" | "casual" | "challenge"
 
 function newSeed() {
@@ -46,6 +46,7 @@ function GoldMiner() {
   const [challengeSignal, setChallengeSignal] = useState(0)
   const [challengeAttemptId, setChallengeAttemptId] = useState<string | null>(null)
   const [challengeStartedAt, setChallengeStartedAt] = useState(0)
+  const [challengeResult, setChallengeResult] = useState<{ passed: boolean; score: number; itemCount: number; itemGoal: number; itemLabel: string; detail?: string } | null>(null)
   const pendingRunIdRef = useRef<string | null>(null)
 
   useEffect(() => {
@@ -62,6 +63,7 @@ function GoldMiner() {
   const startChallenge = useCallback(async () => {
     if (!accessToken) return
     setPlayStartError("")
+    setChallengeResult(null)
     setScreen("starting")
     try {
       const { data } = await api.post<{ success: boolean; attemptId: string; seed: number; challenge: { id: string; level: number; seconds: number; goalScore: number; item: string; itemGoal: number } }>("/api/goldminer/challenges/start", {})
@@ -87,41 +89,41 @@ function GoldMiner() {
   }, [accessToken])
 
   const finishChallenge = useCallback(async (result: RoundResult) => {
-    const key = dayKey()
     const attemptId = challengeAttemptId
+    const challenge = challengeFor(dayKey())
+    const itemLabel = challenge.item === "boars" ? "Boars" : challenge.item === "diamonds" ? "Diamonds" : "Large gold"
+    const itemCount = Math.max(0, Math.floor(Number(result.stats[challenge.item]) || 0))
+    let passed = false
+    let detail: string | undefined
     if (!attemptId) {
-      setPlayStartError("Challenge attempt reference is missing. Please contact support.")
-      setScreen("start")
-      return
-    }
-    try {
-      const { data } = await api.post<{ success: boolean; recorded: boolean; completed: boolean; score: number | null; attemptsRemaining?: number }>("/api/goldminer/challenges/finish", {
-        attemptId,
-        score: Math.max(0, Math.floor(result.score)),
-        stats: result.stats,
-        durationSeconds: Math.max(1, Math.round((Date.now() - challengeStartedAt) / 1000)),
-      })
-      if (!data?.success) throw new Error("Challenge result was not confirmed by the server")
-      if (data.completed) {
-        setHistory((current) => {
-          const previous = current.days[key]
-          return { days: { ...current.days, [key]: { best: Math.max(previous?.best ?? 0, Math.max(0, Math.floor(result.score))), done: true, attempts: data.attemptsRemaining === undefined ? Math.max(previous?.attempts ?? 0, 1) : 3 - data.attemptsRemaining } } }
+      detail = "Challenge attempt reference is missing. Please contact support."
+    } else {
+      try {
+        const { data } = await api.post<{ success: boolean; recorded: boolean; completed: boolean; score: number | null; attemptsRemaining?: number }>("/api/goldminer/challenges/finish", {
+          attemptId,
+          score: Math.max(0, Math.floor(result.score)),
+          stats: result.stats,
+          durationSeconds: Math.max(1, Math.round((Date.now() - challengeStartedAt) / 1000)),
         })
-        setPlayStartError("Challenge Completed! Your score has been recorded.")
-      } else {
-        setPlayStartError("Challenge Failed — you did not meet the challenge requirements.")
+        if (!data?.success) throw new Error("Challenge result was not confirmed by the server")
+        passed = Boolean(data.completed)
+        if (passed) {
+          setHistory((current) => {
+            const previous = current.days[dayKey()]
+            return { days: { ...current.days, [dayKey()]: { best: Math.max(previous?.best ?? 0, Math.max(0, Math.floor(result.score))), done: true, attempts: data.attemptsRemaining === undefined ? Math.max(previous?.attempts ?? 0, 1) : 3 - data.attemptsRemaining } } }
+          })
+        }
+      } catch (error) {
+        const apiError = error as { data?: { error?: string }; message?: string }
+        detail = apiError.data?.error || apiError.message || "Unknown verification error"
+        console.error("[Gold Miner] Daily Challenge result could not be confirmed:", detail, error)
       }
-    } catch (error) {
-      const apiError = error as { data?: { error?: string }; message?: string }
-      const reason = apiError.data?.error || apiError.message || "Unknown verification error"
-      console.error("[Gold Miner] Daily Challenge result could not be confirmed:", reason, error)
-      setPlayStartError(`Your challenge result could not be verified: ${reason}. This attempt has been used; please try again if you have attempts remaining.`)
-    } finally {
-      setChallengeAttemptId(null)
-      setChallengeStartedAt(0)
-      setChallengeSignal((value) => value + 1)
-      setScreen("start")
     }
+    setChallengeResult({ passed, score: Math.max(0, Math.floor(result.score)), itemCount, itemGoal: challenge.itemGoal, itemLabel, detail })
+    setChallengeAttemptId(null)
+    setChallengeStartedAt(0)
+    setChallengeSignal((value) => value + 1)
+    setScreen("challenge-result")
   }, [challengeAttemptId, challengeStartedAt])
   const pendingProgressRef = useRef<number | null>(null)
   const pendingProgressRunIdRef = useRef<string | null>(null)
@@ -349,6 +351,19 @@ function GoldMiner() {
           challengeSignal={challengeSignal}
         />
       ) : null}
+      {screen === "challenge-result" && challengeResult ? (
+        <main className="mx-auto flex min-h-[70dvh] w-full max-w-md flex-col items-center justify-center gap-4 px-5 py-10 text-center">
+          <div className="w-full rounded-2xl border-2 border-[color:var(--gm-line)] bg-card p-6 shadow-lg">
+            <p className="gm-display text-2xl">{challengeResult.passed ? "Challenge Completed!" : "Challenge Failed"}</p>
+            <p className="mt-2 text-sm text-foreground/70">{challengeResult.passed ? "Your qualified result has been recorded." : challengeResult.detail || "You did not meet the challenge requirements."}</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-secondary p-3"><p className="text-xs text-foreground/60">Score</p><p className="gm-nums text-xl font-bold">{formatScore(challengeResult.score)}</p></div>
+              <div className="rounded-xl bg-secondary p-3"><p className="text-xs text-foreground/60">{challengeResult.itemLabel}</p><p className="gm-nums text-xl font-bold">{challengeResult.itemCount}/{challengeResult.itemGoal}</p></div>
+            </div>
+            <button type="button" className="mt-6 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground" onClick={() => { setPlayStartError(""); setScreen("start") }}>Back to Home</button>
+          </div>
+        </main>
+      ) : null}
       {screen === "practice" ? <PracticeRound onExit={() => setScreen("start")} /> : null}
       {screen === "starting" ? <LoadingScreen message="Preparing your mine…" /> : null}
       {screen === "play" ? (
@@ -369,6 +384,10 @@ function GoldMiner() {
           onUseBomb={() => setBombsRemaining((count) => Math.max(0, count - 1))}
           playMode={playMode}
           roundOptions={playMode === "challenge" ? { seconds: challengeFor().seconds, target: 100000000, challenge: true } : undefined}
+          challengeItem={playMode === "challenge" ? challengeFor().item : undefined}
+          challengeItemGoal={playMode === "challenge" ? challengeFor().itemGoal : undefined}
+          challengeTitle={playMode === "challenge" ? challengeFor().title : undefined}
+          challengeScoreGoal={playMode === "challenge" ? challengeFor().goalScore : undefined}
           onFinished={finishChallenge}
         />
       ) : null}

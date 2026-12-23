@@ -9,7 +9,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
 
-type Row = { rank: number; username: string; score: number }
+type Row = { rank: number; username: string; score: number; itemCount: number }
 
 function timeLeftLabel(ms: number) {
   const hours = Math.floor(ms / 3600000)
@@ -81,6 +81,7 @@ export function ChallengeDialog({
 
         <div>
           <h3 className="gm-display mb-1 text-base">Challenge leaderboard</h3>
+          <div className="mb-1 flex justify-end gap-5 pr-1 text-[10px] font-bold uppercase tracking-wide text-foreground/50"><span className="w-16 text-center">{challenge.item === "boars" ? "Boars" : challenge.item === "diamonds" ? "Diamonds" : "Large gold"}</span><span className="w-20 text-right">Score</span></div>
           <p className="mb-2 text-xs text-foreground/55">Separate from the main leaderboard. Only verified eligible attempts count. Only qualified runs are ranked by Score (highest first); ties go to the earlier achievement.</p>
           {unavailable ? (
             <p className="text-sm text-foreground/60">The challenge leaderboard is not available right now. Your attempts are still counted on your profile.</p>
@@ -94,7 +95,8 @@ export function ChallengeDialog({
                 <li key={row.rank} className="flex items-center gap-3 border-b border-[color:var(--gm-line)] py-1.5 last:border-0">
                   <span className="gm-nums w-7 text-center text-sm font-bold text-foreground/60">#{row.rank}</span>
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{row.username}</span>
-                  <span className="gm-nums text-sm font-bold text-primary">{formatScore(row.score)}</span>
+                  <span className="gm-nums w-16 text-center text-xs font-semibold text-foreground/75">{row.itemCount}/{challenge.itemGoal}</span>
+                  <span className="gm-nums w-20 text-right text-sm font-bold text-primary">{formatScore(row.score)}</span>
                 </li>
               ))}
             </ol>

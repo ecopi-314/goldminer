@@ -57,6 +57,7 @@ interface Snapshot {
   canDrop: boolean
   hasLoad: boolean
   banner: string | null
+  stats: RunStats
 }
 
 function snapshotOf(s: GameState): Snapshot {
@@ -72,6 +73,7 @@ function snapshotOf(s: GameState): Snapshot {
     canDrop: s.phase === "swing" && s.status === "playing",
     hasLoad: s.phase === "pull" && !!s.grabbed,
     banner: s.banner,
+    stats: { ...s.stats },
   }
 }
 
@@ -91,9 +93,17 @@ export function GameScreen({
   onUseBomb,
   playMode,
   roundOptions,
+  challengeItem,
+  challengeItemGoal,
+  challengeTitle,
+  challengeScoreGoal,
   onFinished,
 }: {
   roundOptions?: RoundOptions
+  challengeItem?: "boars" | "diamonds" | "largeGold"
+  challengeItemGoal?: number
+  challengeTitle?: string
+  challengeScoreGoal?: number
   onFinished?: (result: RoundResult) => void
   level: number
   carryScore: number
@@ -424,10 +434,13 @@ export function GameScreen({
         {/* HUD */}
         <div className="rounded-2xl border-2 border-[color:var(--gm-line)] bg-card px-2.5 py-2 shadow-[0_4px_0_rgba(0,0,0,0.25)]">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="gm-display rounded-lg bg-primary px-2.5 py-1 text-sm text-primary-foreground">
                 {playMode === "practice" ? "Practice" : playMode === "challenge" ? "Daily Challenge" : `Level ${hud.level}`}
               </span>
+              {playMode === "challenge" && challengeTitle ? (
+                <span className="truncate text-sm font-bold text-foreground">Today's Challenge: {challengeTitle}</span>
+              ) : null}
               {special ? null : (
                 <span className="flex items-center gap-1 text-xs font-semibold text-foreground/70">
                   <IconTarget className="h-3.5 w-3.5" />
@@ -502,9 +515,17 @@ export function GameScreen({
           </div>
 
           <div className="mt-2.5 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/60">Score</p>
-              <p className="gm-display gm-nums text-2xl leading-none text-primary">{formatScore(hud.score)}</p>
+            <div className="flex items-end gap-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/60">Score</p>
+                <p className="gm-display gm-nums text-2xl leading-none text-primary">{formatScore(hud.score)}{playMode === "challenge" && challengeScoreGoal ? `/${formatScore(challengeScoreGoal)}` : ""}</p>
+              </div>
+              {playMode === "challenge" && challengeItem ? (
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground/60">{challengeItem === "boars" ? "Boar" : challengeItem === "diamonds" ? "Diamond" : "Large gold"}</p>
+                  <p className="gm-display gm-nums text-2xl leading-none text-accent-foreground">{hud.stats[challengeItem]}/{challengeItemGoal ?? 0}</p>
+                </div>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               {hud.goldMultiplier > 1 ? (
