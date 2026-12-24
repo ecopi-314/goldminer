@@ -27,7 +27,7 @@ type RankingPeriod = "daily" | "weekly" | "monthly"
 type BoardRow = { rank: number; username: string; score: number; level: number; runs: number }
 type Winner = { rank: number; username: string; amountPi: number; score: number; txid?: string | null }
 type WinnersResponse = { success: boolean; periods: Record<RankingPeriod, { periodKey: string; winners: Winner[] }> }
-type ChallengeWinner = { dayKey: string; username: string; challengeTitle: string; achievement: number; unit: string; amountPi: number; txid: string | null }
+type ChallengeWinner = { dayKey: string; username: string; challengeTitle: string; achievement: number; unit: string; amountPi: number; claimStatus?: string; txid: string | null }
 type ChallengeWinnerResponse = { success: boolean; winner: ChallengeWinner | null }
 type ChallengeRewardEligibility = { success: boolean; eligible: boolean; alreadyClaimed?: boolean; status?: string | null; payoutState?: string | null; dayKey?: string; amountPi?: number; challengeTitle?: string }
 type BoardResponse = { success: boolean; period: RankingPeriod; leaderboard: BoardRow[] }
@@ -505,6 +505,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
                   <p className="truncate text-sm font-bold">{challengeWinner.username}</p>
                   <p className="text-[10px] text-foreground/55">{challengeWinner.challengeTitle} · {dateLabel(challengeWinner.dayKey, "daily")}</p>
                   <p className="text-[10px] text-foreground/65">Achievement: <span className="gm-nums">{formatScore(challengeWinner.achievement)} {challengeWinner.unit}</span></p>
+                  <p className="text-[10px] text-foreground/55">{challengeWinner.claimStatus === "paid" ? "Prize paid" : challengeWinner.claimStatus === "unclaimed" ? "Awaiting winner claim" : "Claim submitted · payout pending/review"}</p>
                   {challengeWinner.txid ? (
                     <a href={`https://blockexplorer.minepi.com/transactions/${encodeURIComponent(challengeWinner.txid)}`} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-primary underline decoration-primary/50 underline-offset-2">TxID: {`${challengeWinner.txid.slice(0, 8)}…${challengeWinner.txid.slice(-6)}`}</a>
                   ) : null}
@@ -530,7 +531,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             {challengeClaimMessage ? <p className="mt-2 break-words text-center text-[10px] text-destructive">{challengeClaimMessage}</p> : null}
           </div>
           <div className="border-t-2 border-[color:var(--gm-line)] bg-secondary/70 px-4 py-2.5 text-center text-[10px] text-foreground/55">
-            Only verified and successfully paid challenge winners are displayed
+            Winner is determined from completed Daily Challenge attempts · TxID appears after successful payment
           </div>
         </Card>
 
