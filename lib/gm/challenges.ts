@@ -100,10 +100,22 @@ export function achievementsFor(record: GameRecord, history: ChallengeHistory): 
 }
 
 export function badgesFor(record: GameRecord): Badge[] {
-  return [
-    { id: "bronze", title: "Bronze Pickaxe", requirement: "Clear level 3", earned: record.bestLevel >= 3 },
-    { id: "silver", title: "Silver Pickaxe", requirement: "Clear level 7", earned: record.bestLevel >= 7 },
-    { id: "gold", title: "Gold Pickaxe", requirement: "Clear level 12", earned: record.bestLevel >= 12 },
-    { id: "diamond", title: "Diamond Pickaxe", requirement: "Clear level 20", earned: record.bestLevel >= 20 },
+  const lifetimeGold = Math.max(0, Number(record.lifetime) || 0)
+  const minerLevels = [
+    { id: "chicken", title: "Chicken", threshold: 0 },
+    { id: "rookie-miner", title: "Rookie Miner", threshold: 100_000 },
+    { id: "apprentice-miner", title: "Apprentice Miner", threshold: 300_000 },
+    { id: "skilled-miner", title: "Skilled Miner", threshold: 600_000 },
+    { id: "expert-miner", title: "Expert Miner", threshold: 1_000_000 },
+    { id: "gold-hunter", title: "Gold Hunter", threshold: 1_500_000 },
+    { id: "master-miner", title: "Master Miner", threshold: 2_500_000 },
+    { id: "elite-miner", title: "Elite Miner", threshold: 5_000_000 },
+    { id: "legendary-miner", title: "Legendary Miner", threshold: 10_000_000 },
   ]
+  return minerLevels.map((level) => ({
+    id: level.id,
+    title: level.title,
+    requirement: level.threshold === 0 ? "Starting badge" : `${level.threshold.toLocaleString("en-US")} Gold`,
+    earned: lifetimeGold >= level.threshold,
+  }))
 }

@@ -9,10 +9,8 @@ import {
   Button,
   Card,
   GoldMinerLogo,
-  IconLayers,
   IconPlay,
   IconTrophy,
-  StatTile,
 } from "@/components/gm/ui"
 import type { GameRecord } from "@/lib/gm/data"
 import type { ChallengeHistory } from "@/lib/gm/challenges"
@@ -32,7 +30,6 @@ type ChallengeWinner = { dayKey: string; username: string; challengeTitle: strin
 type ChallengeWinnerResponse = { success: boolean; winner: ChallengeWinner | null }
 type ChallengeRewardEligibility = { success: boolean; eligible: boolean; alreadyClaimed?: boolean; status?: string | null; payoutState?: string | null; dayKey?: string; amountPi?: number; challengeTitle?: string }
 type BoardResponse = { success: boolean; period: BoardPeriod; leaderboard: BoardRow[] }
-type RankResponse = { success: boolean; period: BoardPeriod; periodKey: string; rank: number | null; totalPlayers: number }
 type ClaimReceipt = {
   claimId?: number
   withdrawId?: string
@@ -101,7 +98,6 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
   const [challengeClaiming, setChallengeClaiming] = useState(false)
   const [challengeClaimReceipt, setChallengeClaimReceipt] = useState<{ walletAddress: string; txid: string; withdrawId?: string } | null>(null)
   const [leaderboard, setLeaderboard] = useState<BoardRow[]>([])
-  const [myRank, setMyRank] = useState<RankResponse | null>(null)
   const [loadingWinners, setLoadingWinners] = useState(true)
   const [loadingBoard, setLoadingBoard] = useState(true)
   const [boardError, setBoardError] = useState("")
@@ -262,13 +258,6 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
         console.error("[Gold Miner] Could not load leaderboard:", error)
       })
       .finally(() => { if (active) setLoadingBoard(false) })
-    if (isAuthenticated) {
-      api.get<RankResponse>(`/api/goldminer/my-rank?period=${period}`)
-        .then(({ data }) => { if (active) setMyRank(data) })
-        .catch(() => { if (active) setMyRank(null) })
-    } else {
-      setMyRank(null)
-    }
     return () => { active = false }
   }, [period, isAuthenticated])
 
@@ -369,8 +358,6 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
     weekly: "Scores recorded this week",
     monthly: "Scores recorded this month",
   } as const)[period]
-
-  const rankValue = myRank?.rank ? `#${myRank.rank}` : myRank ? "—" : "—"
 
   return (
     <main className="gm-app-bg gm-safe-top gm-safe-bottom min-h-[100dvh]">
@@ -700,11 +687,6 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
           </DialogContent>
         </Dialog>
 
-        <div className="gm-anim-fade-up gm-delay-2 flex gap-2">
-          <StatTile label="Best level" value={record.bestLevel > 0 ? String(record.bestLevel) : "—"} icon={<IconLayers className="h-3.5 w-3.5" />} />
-          <StatTile label="High score" value={record.bestScore > 0 ? formatScore(record.bestScore) : "—"} icon={<IconTrophy className="h-3.5 w-3.5" />} />
-          <StatTile label={period === "all-time" ? "All-time rank" : "Your rank"} value={rankValue} icon={<IconTrophy className="h-3.5 w-3.5" />} />
-        </div>
         {statsError ? <p className="text-center text-xs text-destructive" role="status">Personal stats could not be loaded from the server. Please refresh to try again.</p> : null}
 
       </div>
