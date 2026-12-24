@@ -104,13 +104,14 @@ export function badgesFor(record: GameRecord): Badge[] {
   const minerLevels = [
     { id: "chicken", title: "Chicken", threshold: 0 },
     { id: "rookie-miner", title: "Rookie Miner", threshold: 100_000 },
-    { id: "apprentice-miner", title: "Apprentice Miner", threshold: 300_000 },
-    { id: "skilled-miner", title: "Skilled Miner", threshold: 600_000 },
-    { id: "expert-miner", title: "Expert Miner", threshold: 1_000_000 },
-    { id: "gold-hunter", title: "Gold Hunter", threshold: 1_500_000 },
-    { id: "master-miner", title: "Master Miner", threshold: 2_500_000 },
-    { id: "elite-miner", title: "Elite Miner", threshold: 5_000_000 },
-    { id: "legendary-miner", title: "Legendary Miner", threshold: 10_000_000 },
+    { id: "apprentice-miner", title: "Apprentice Miner", threshold: 500_000 },
+    { id: "skilled-miner", title: "Skilled Miner", threshold: 1_000_000 },
+    { id: "expert-miner", title: "Expert Miner", threshold: 2_000_000 },
+    { id: "gold-hunter", title: "Gold Hunter", threshold: 5_000_000 },
+    { id: "master-miner", title: "Master Miner", threshold: 10_000_000 },
+    { id: "elite-miner", title: "Elite Miner", threshold: 25_000_000 },
+    { id: "legendary-miner", title: "Legendary Miner", threshold: 50_000_000 },
+    { id: "immortal-miner", title: "Immortal Miner", threshold: 100_000_000 },
   ]
   return minerLevels.map((level) => ({
     id: level.id,

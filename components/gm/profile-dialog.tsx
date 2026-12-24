@@ -25,13 +25,14 @@ export function ProfileDialog({
   const minerLevels = [
     { level: 1, title: "Chicken", threshold: 0 },
     { level: 2, title: "Rookie Miner", threshold: 100_000 },
-    { level: 3, title: "Apprentice Miner", threshold: 300_000 },
-    { level: 4, title: "Skilled Miner", threshold: 600_000 },
-    { level: 5, title: "Expert Miner", threshold: 1_000_000 },
-    { level: 6, title: "Gold Hunter", threshold: 1_500_000 },
-    { level: 7, title: "Master Miner", threshold: 2_500_000 },
-    { level: 8, title: "Elite Miner", threshold: 5_000_000 },
-    { level: 9, title: "Legendary Miner", threshold: 10_000_000 },
+    { level: 3, title: "Apprentice Miner", threshold: 500_000 },
+    { level: 4, title: "Skilled Miner", threshold: 1_000_000 },
+    { level: 5, title: "Expert Miner", threshold: 2_000_000 },
+    { level: 6, title: "Gold Hunter", threshold: 5_000_000 },
+    { level: 7, title: "Master Miner", threshold: 10_000_000 },
+    { level: 8, title: "Elite Miner", threshold: 25_000_000 },
+    { level: 9, title: "Legendary Miner", threshold: 50_000_000 },
+    { level: 10, title: "Immortal Miner", threshold: 100_000_000 },
   ]
   const lifetimeGold = Math.max(0, Number(record.lifetime) || 0)
   const minerLevel = [...minerLevels].reverse().find((item) => lifetimeGold >= item.threshold) || minerLevels[0]
