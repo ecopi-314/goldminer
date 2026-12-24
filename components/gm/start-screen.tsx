@@ -480,7 +480,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             ) : null}
           </div>
           <div className="border-t-2 border-[color:var(--gm-line)] bg-secondary/70 px-4 py-2.5 text-center text-[10px] text-foreground/55">
-            Final results from completed periods · Current rankings below may change
+            Final results from completed periods
           </div>
         </Card>
 
@@ -504,8 +504,6 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{challengeWinner.username}</p>
                   <p className="text-[10px] text-foreground/55">{challengeWinner.challengeTitle} · {dateLabel(challengeWinner.dayKey, "daily")}</p>
-                  <p className="text-[10px] text-foreground/65">Achievement: <span className="gm-nums">{formatScore(challengeWinner.achievement)} {challengeWinner.unit}</span></p>
-                  <p className="text-[10px] text-foreground/55">{challengeWinner.claimStatus === "paid" ? "Prize paid" : challengeWinner.claimStatus === "unclaimed" ? "Awaiting winner claim" : "Claim submitted · payout pending/review"}</p>
                   {challengeWinner.txid ? (
                     <a href={`https://blockexplorer.minepi.com/transactions/${encodeURIComponent(challengeWinner.txid)}`} target="_blank" rel="noopener noreferrer" className="text-[10px] font-semibold text-primary underline decoration-primary/50 underline-offset-2">TxID: {`${challengeWinner.txid.slice(0, 8)}…${challengeWinner.txid.slice(-6)}`}</a>
                   ) : null}
@@ -517,7 +515,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             )}
             {isAuthenticated && challengeEligibility?.eligible ? (
               <Button className="mt-3 w-full" onClick={() => { setChallengeClaimMessage(""); setChallengeClaimOpen(true) }}>
-                Claim 1 π Daily Challenge prize
+                Claim 1 π prize
               </Button>
             ) : null}
             {isAuthenticated && loadingChallengeEligibility ? (
@@ -531,7 +529,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             {challengeClaimMessage ? <p className="mt-2 break-words text-center text-[10px] text-destructive">{challengeClaimMessage}</p> : null}
           </div>
           <div className="border-t-2 border-[color:var(--gm-line)] bg-secondary/70 px-4 py-2.5 text-center text-[10px] text-foreground/55">
-            Winner is determined from completed Daily Challenge attempts · TxID appears after successful payment
+            Winner is determined from completed Daily Challenge attempts
           </div>
         </Card>
 
