@@ -22,6 +22,23 @@ export function ProfileDialog({
   const earnedAchievements = achievements.filter((a) => a.earned).length
   const nextBadge = badges.find((b) => !b.earned)
   const completedChallenges = Object.values(history.days).filter((d) => d.done).length
+  const minerLevels = [
+    { level: 1, title: "Chicken", threshold: 0 },
+    { level: 2, title: "Rookie Miner", threshold: 100_000 },
+    { level: 3, title: "Apprentice Miner", threshold: 300_000 },
+    { level: 4, title: "Skilled Miner", threshold: 600_000 },
+    { level: 5, title: "Expert Miner", threshold: 1_000_000 },
+    { level: 6, title: "Gold Hunter", threshold: 1_500_000 },
+    { level: 7, title: "Master Miner", threshold: 2_500_000 },
+    { level: 8, title: "Elite Miner", threshold: 5_000_000 },
+    { level: 9, title: "Legendary Miner", threshold: 10_000_000 },
+  ]
+  const lifetimeGold = Math.max(0, Number(record.lifetime) || 0)
+  const minerLevel = [...minerLevels].reverse().find((item) => lifetimeGold >= item.threshold) || minerLevels[0]
+  const nextMinerLevel = minerLevels.find((item) => item.level === minerLevel.level + 1)
+  const levelProgress = nextMinerLevel
+    ? Math.min(100, Math.max(0, ((lifetimeGold - minerLevel.threshold) / (nextMinerLevel.threshold - minerLevel.threshold)) * 100))
+    : 100
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -30,6 +47,22 @@ export function ProfileDialog({
           <DialogTitle className="gm-display text-2xl">Miner Profile</DialogTitle>
           <DialogDescription>{username}</DialogDescription>
         </DialogHeader>
+
+        <section className="rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-foreground/60">Miner Level · Level {minerLevel.level}</p>
+              <p className="gm-display text-xl font-bold text-primary">{minerLevel.title}</p>
+            </div>
+            <p className="gm-nums text-right text-sm font-bold">{formatScore(lifetimeGold)} Gold</p>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-background">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${levelProgress}%` }} />
+          </div>
+          <p className="mt-1.5 text-[11px] text-foreground/60">
+            {nextMinerLevel ? `${formatScore(Math.max(0, nextMinerLevel.threshold - lifetimeGold))} Gold to Level ${nextMinerLevel.level} · ${nextMinerLevel.title}` : "Maximum Miner Level reached"}
+          </p>
+        </section>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-3">

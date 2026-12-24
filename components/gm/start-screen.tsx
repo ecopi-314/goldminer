@@ -24,14 +24,15 @@ import {
 } from "@/components/ui/dialog"
 
 type RankingPeriod = "daily" | "weekly" | "monthly"
+type BoardPeriod = RankingPeriod | "all-time"
 type BoardRow = { rank: number; username: string; score: number; level: number; runs: number }
 type Winner = { rank: number; username: string; amountPi: number; score: number; txid?: string | null }
 type WinnersResponse = { success: boolean; periods: Record<RankingPeriod, { periodKey: string; winners: Winner[] }> }
 type ChallengeWinner = { dayKey: string; username: string; challengeTitle: string; achievement: number; unit: string; amountPi: number; claimStatus?: string; txid: string | null }
 type ChallengeWinnerResponse = { success: boolean; winner: ChallengeWinner | null }
 type ChallengeRewardEligibility = { success: boolean; eligible: boolean; alreadyClaimed?: boolean; status?: string | null; payoutState?: string | null; dayKey?: string; amountPi?: number; challengeTitle?: string }
-type BoardResponse = { success: boolean; period: RankingPeriod; leaderboard: BoardRow[] }
-type RankResponse = { success: boolean; period: RankingPeriod; periodKey: string; rank: number | null; totalPlayers: number }
+type BoardResponse = { success: boolean; period: BoardPeriod; leaderboard: BoardRow[] }
+type RankResponse = { success: boolean; period: BoardPeriod; periodKey: string; rank: number | null; totalPlayers: number }
 type ClaimReceipt = {
   claimId?: number
   withdrawId?: string
@@ -55,7 +56,8 @@ const PERIODS: { id: RankingPeriod; label: string }[] = [
   { id: "monthly", label: "Monthly" },
 ]
 // Weekly ranking and reward logic stays available; only hide its selector in the UI.
-const VISIBLE_PERIODS = PERIODS.filter((item) => item.id !== "weekly")
+const VISIBLE_PERIODS: { id: BoardPeriod; label: string }[] = [...PERIODS.filter((item) => item.id !== "weekly"), { id: "all-time", label: "All Time" }]
+const VISIBLE_REWARD_PERIODS = PERIODS.filter((item) => item.id !== "weekly")
 const PRIZES: Record<RankingPeriod, number[]> = {
   daily: [4, 2, 1],
   weekly: [20, 10, 5],
@@ -86,7 +88,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
   useEffect(() => {
     if (challengeSignal > 0) setChallengeOpen(true)
   }, [challengeSignal])
-  const [period, setPeriod] = useState<RankingPeriod>("daily")
+  const [period, setPeriod] = useState<BoardPeriod>("daily")
   const [previousPeriod, setPreviousPeriod] = useState<RankingPeriod>("daily")
   const [winners, setWinners] = useState<WinnersResponse["periods"] | null>(null)
   const [challengeWinner, setChallengeWinner] = useState<ChallengeWinner | null>(null)
@@ -362,11 +364,11 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
     }
   }
 
-  const periodDescription = {
+  const periodDescription = period === "all-time" ? "Lifetime Gold earned in the main game" : ({
     daily: "Scores recorded today",
     weekly: "Scores recorded this week",
     monthly: "Scores recorded this month",
-  }[period]
+  } as const)[period]
 
   const rankValue = myRank?.rank ? `#${myRank.rank}` : myRank ? "—" : "—"
 
@@ -420,7 +422,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             <span className="rounded-full border border-[color:var(--gm-line)] bg-secondary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground/65">Winners</span>
           </div>
           <div className="mx-4 mt-4 grid grid-cols-2 rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-1">
-            {VISIBLE_PERIODS.map((item) => (
+            {VISIBLE_REWARD_PERIODS.map((item) => (
               <button key={item.id} type="button" onClick={() => setPreviousPeriod(item.id)} aria-pressed={previousPeriod === item.id}
                 className={`rounded-lg px-2 py-2.5 text-[10px] font-extrabold uppercase tracking-wide transition-all ${previousPeriod === item.id ? "bg-primary text-primary-foreground shadow-[0_2px_0_var(--gm-line)]" : "text-foreground/65 hover:bg-card hover:text-foreground"}`}>
                 {item.id === "daily" ? "Yesterday" : item.id === "weekly" ? "Last week" : "Last month"}
@@ -544,7 +546,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             </div>
             <span className="rounded-full border border-[color:var(--gm-line)] bg-secondary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-foreground/65">Live Top 100</span>
           </div>
-          <div className="mx-4 mt-4 grid grid-cols-2 rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-1">
+          <div className="mx-4 mt-4 grid grid-cols-3 rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary p-1">
             {VISIBLE_PERIODS.map((item) => (
               <button key={item.id} type="button" onClick={() => setPeriod(item.id)} aria-pressed={period === item.id}
                 className={`rounded-lg px-2 py-2.5 text-sm font-bold transition-all ${period === item.id ? "bg-primary text-primary-foreground shadow-[0_2px_0_var(--gm-line)]" : "text-foreground/65 hover:bg-card hover:text-foreground"}`}>
@@ -701,7 +703,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
         <div className="gm-anim-fade-up gm-delay-2 flex gap-2">
           <StatTile label="Best level" value={record.bestLevel > 0 ? String(record.bestLevel) : "—"} icon={<IconLayers className="h-3.5 w-3.5" />} />
           <StatTile label="High score" value={record.bestScore > 0 ? formatScore(record.bestScore) : "—"} icon={<IconTrophy className="h-3.5 w-3.5" />} />
-          <StatTile label="Your rank" value={rankValue} icon={<IconTrophy className="h-3.5 w-3.5" />} />
+          <StatTile label={period === "all-time" ? "All-time rank" : "Your rank"} value={rankValue} icon={<IconTrophy className="h-3.5 w-3.5" />} />
         </div>
         {statsError ? <p className="text-center text-xs text-destructive" role="status">Personal stats could not be loaded from the server. Please refresh to try again.</p> : null}
 
