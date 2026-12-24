@@ -29,6 +29,7 @@ type Winner = { rank: number; username: string; amountPi: number; score: number;
 type WinnersResponse = { success: boolean; periods: Record<RankingPeriod, { periodKey: string; winners: Winner[] }> }
 type ChallengeWinner = { dayKey: string; username: string; challengeTitle: string; achievement: number; unit: string; amountPi: number; txid: string | null }
 type ChallengeWinnerResponse = { success: boolean; winner: ChallengeWinner | null }
+type ChallengeRewardEligibility = { success: boolean; eligible: boolean; alreadyClaimed?: boolean; status?: string | null; payoutState?: string | null; dayKey?: string; amountPi?: number; challengeTitle?: string }
 type BoardResponse = { success: boolean; period: RankingPeriod; leaderboard: BoardRow[] }
 type RankResponse = { success: boolean; period: RankingPeriod; periodKey: string; rank: number | null; totalPlayers: number }
 type ClaimReceipt = {
@@ -90,6 +91,13 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
   const [winners, setWinners] = useState<WinnersResponse["periods"] | null>(null)
   const [challengeWinner, setChallengeWinner] = useState<ChallengeWinner | null>(null)
   const [loadingChallengeWinner, setLoadingChallengeWinner] = useState(true)
+  const [challengeEligibility, setChallengeEligibility] = useState<ChallengeRewardEligibility | null>(null)
+  const [loadingChallengeEligibility, setLoadingChallengeEligibility] = useState(false)
+  const [challengeClaimOpen, setChallengeClaimOpen] = useState(false)
+  const [challengeWalletAddress, setChallengeWalletAddress] = useState("")
+  const [challengeClaimMessage, setChallengeClaimMessage] = useState("")
+  const [challengeClaiming, setChallengeClaiming] = useState(false)
+  const [challengeClaimReceipt, setChallengeClaimReceipt] = useState<{ walletAddress: string; txid: string; withdrawId?: string } | null>(null)
   const [leaderboard, setLeaderboard] = useState<BoardRow[]>([])
   const [myRank, setMyRank] = useState<RankResponse | null>(null)
   const [loadingWinners, setLoadingWinners] = useState(true)
@@ -193,6 +201,50 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
       .finally(() => { if (active) setLoadingChallengeWinner(false) })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    setChallengeEligibility(null)
+    if (!isAuthenticated) {
+      setLoadingChallengeEligibility(false)
+      return () => { active = false }
+    }
+    setLoadingChallengeEligibility(true)
+    api.get<ChallengeRewardEligibility>("/api/goldminer/challenges/reward-eligibility")
+      .then(({ data }) => { if (active && data.success) setChallengeEligibility(data) })
+      .catch((error) => console.error("[Gold Miner] Could not check Daily Challenge reward eligibility:", error))
+      .finally(() => { if (active) setLoadingChallengeEligibility(false) })
+    return () => { active = false }
+  }, [isAuthenticated, accessToken])
+
+  const submitChallengeClaim = async () => {
+    setChallengeClaimMessage("")
+    setChallengeClaiming(true)
+    try {
+      const { data } = await api.post("/api/goldminer/challenges/reward-claim", {
+        walletAddress: challengeWalletAddress.trim(),
+      })
+      if (data.payoutStatus === "success" && data.status === "paid" && typeof data.txid === "string") {
+        setChallengeClaimReceipt({
+          walletAddress: data.walletAddress || challengeWalletAddress.trim(),
+          txid: data.txid,
+          withdrawId: data.withdrawId,
+        })
+        const { data: winnerData } = await api.get<ChallengeWinnerResponse>("/api/goldminer/challenges/public-winner")
+        if (winnerData.success) setChallengeWinner(winnerData.winner)
+        setChallengeEligibility((current) => current ? { ...current, eligible: false, alreadyClaimed: true, status: "paid", payoutState: "success" } : current)
+        setChallengeClaimOpen(false)
+      } else {
+        setChallengeClaimMessage("Your claim was recorded, but the transfer result is not confirmed. Please contact support before attempting anything else.")
+        setChallengeEligibility((current) => current ? { ...current, eligible: false, alreadyClaimed: true, status: "pending", payoutState: data.payoutStatus || "unknown" } : current)
+        setChallengeClaimOpen(false)
+      }
+    } catch (error: any) {
+      setChallengeClaimMessage(error?.data?.error || "Unable to submit the Daily Challenge claim. Please check your wallet address.")
+    } finally {
+      setChallengeClaiming(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -462,6 +514,20 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             ) : (
               <p className="py-3 text-center text-xs text-foreground/50">No verified Daily Challenge winner yet.</p>
             )}
+            {isAuthenticated && challengeEligibility?.eligible ? (
+              <Button className="mt-3 w-full" onClick={() => { setChallengeClaimMessage(""); setChallengeClaimOpen(true) }}>
+                Claim 1 π Daily Challenge prize
+              </Button>
+            ) : null}
+            {isAuthenticated && loadingChallengeEligibility ? (
+              <p className="mt-2 text-center text-[10px] text-foreground/50">Checking challenge reward eligibility…</p>
+            ) : null}
+            {isAuthenticated && challengeEligibility?.alreadyClaimed ? (
+              <p className="mt-2 text-center text-[10px] text-foreground/55">
+                {challengeEligibility.payoutState === "success" ? "Your Daily Challenge reward has been paid." : "Your Daily Challenge claim has been submitted and may require reconciliation."}
+              </p>
+            ) : null}
+            {challengeClaimMessage ? <p className="mt-2 break-words text-center text-[10px] text-destructive">{challengeClaimMessage}</p> : null}
           </div>
           <div className="border-t-2 border-[color:var(--gm-line)] bg-secondary/70 px-4 py-2.5 text-center text-[10px] text-foreground/55">
             Only verified and successfully paid challenge winners are displayed
@@ -545,6 +611,47 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
           </DialogContent>
         </Dialog>
 
+        <Dialog open={challengeClaimOpen} onOpenChange={(open) => { if (!challengeClaiming) setChallengeClaimOpen(open) }}>
+          <DialogContent className="max-w-sm rounded-2xl border-2 border-[color:var(--gm-line)] bg-card">
+            <DialogHeader>
+              <DialogTitle className="gm-display text-xl">Claim Daily Challenge prize</DialogTitle>
+              <DialogDescription>
+                You are the verified winner of {challengeEligibility?.challengeTitle || "the previous Daily Challenge"}. Enter your Pi Mainnet wallet address to receive 1 Pi.
+              </DialogDescription>
+            </DialogHeader>
+            <input
+              value={challengeWalletAddress}
+              onChange={(event) => setChallengeWalletAddress(event.target.value.toUpperCase().replace(/\s/g, ""))}
+              placeholder="Pi wallet address (G...)"
+              autoComplete="off"
+              maxLength={56}
+              className="w-full rounded-xl border-2 border-[color:var(--gm-line)] bg-secondary px-3 py-3 text-sm outline-none focus:border-primary"
+            />
+            {challengeClaimMessage ? <p className="break-words text-xs text-destructive">{challengeClaimMessage}</p> : null}
+            <DialogFooter className="flex-col-reverse sm:flex-row">
+              <Button variant="outline" disabled={challengeClaiming} onClick={() => setChallengeClaimOpen(false)}>Cancel</Button>
+              <Button disabled={challengeClaiming || !/^G[A-Z2-7]{55}$/.test(challengeWalletAddress.trim())} onClick={submitChallengeClaim}>
+                {challengeClaiming ? "Submitting…" : "Confirm claim"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={!!challengeClaimReceipt} onOpenChange={(open) => { if (!open) setChallengeClaimReceipt(null) }}>
+          <DialogContent className="max-w-sm rounded-2xl border-2 border-[color:var(--gm-line)] bg-card">
+            <DialogHeader>
+              <DialogTitle className="gm-display text-xl text-primary">Daily Challenge reward paid</DialogTitle>
+              <DialogDescription>Your 1 Pi prize has been transferred to your Pi wallet.</DialogDescription>
+            </DialogHeader>
+            {challengeClaimReceipt ? (
+              <div className="space-y-3 rounded-xl bg-secondary p-3 text-xs">
+                <div><span className="text-muted-foreground">Amount</span><p className="gm-nums text-sm font-bold">1 π</p></div>
+                <div><span className="text-muted-foreground">Recipient wallet</span><p className="break-all">{challengeClaimReceipt.walletAddress}</p></div>
+                <div><span className="text-muted-foreground">Transaction</span><a className="break-all font-semibold text-primary underline" href={`https://blockexplorer.minepi.com/transactions/${encodeURIComponent(challengeClaimReceipt.txid)}`} target="_blank" rel="noopener noreferrer">{challengeClaimReceipt.txid}</a></div>
+              </div>
+            ) : null}
+            <DialogFooter><Button className="w-full" onClick={() => setChallengeClaimReceipt(null)}>Done</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
         <Dialog open={claimOpen} onOpenChange={(open) => { if (!claiming) setClaimOpen(open) }}>
           <DialogContent className="max-w-sm rounded-2xl border-2 border-[color:var(--gm-line)] bg-card">
             <DialogHeader>
