@@ -48,19 +48,16 @@ export function RulesDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               <p>The Top 3 players in each Daily and Monthly reward period are eligible for the announced Pi prizes.</p>
             </Section>
             <Section title="Score calculation">
-              <p>Only scores from completed levels in ranked runs count. Scores are added together throughout each reward period.</p>
-            </Section>
-            <Section title="Tie-breaker">
-              <p>Higher total scores rank first. In a tie, the player who reached their total score earlier ranks higher.</p>
-            </Section>
+              <p>Only scores from completed levels in ranked runs count. Scores are added together throughout each reward period. Higher total scores rank first. In a tie, the player who reached their total score earlier ranks higher.</p>
+            </Section>            
             <Section title="Daily rotation">
-              <p>To prevent the same players from dominating the Daily leaderboard, anyone who has received a Daily reward is excluded from the Daily leaderboard for the next 2 days.</p>
+              <p>To prevent the same players from dominating the Winners, anyone who has received a reward is excluded from the Winners for the next 2 days.</p>
+            </Section>            
+            <Section title="Fair play and funding">
+              <p>Prizes are funded by a reward pool managed by the game development team, supported by revenue from users who watch rewarded ads to use boosters and make Pi payments for in-game features.</p>
             </Section>
             <Section title="Claiming rewards">
               <p>Winners must claim their prize with a valid Pi Mainnet wallet. A transaction ID is shown after a successful payout.</p>
-            </Section>
-            <Section title="Fair play and funding">
-              <p>Prizes are funded by a reward pool managed by the game development team, supported by revenue from users who watch rewarded ads to use boosters and make Pi payments for in-game features.</p>
             </Section>
           </TabsContent>
         </Tabs>
