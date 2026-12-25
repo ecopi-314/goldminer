@@ -349,7 +349,6 @@ function GoldMiner() {
           history={history}
           onPractice={() => setScreen("practice")}
           onStartChallenge={startChallenge}
-          challengeSignal={challengeSignal}
         />
       ) : null}
       {screen === "challenge-result" && challengeResult ? (

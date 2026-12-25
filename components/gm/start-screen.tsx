@@ -78,13 +78,10 @@ function dateLabel(periodKey: string, period: RankingPeriod) {
     : `${date.toLocaleDateString("en-US", { day: "numeric", month: "short" })} – ${new Date(date.getTime() + 6 * 86400000).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`
 }
 
-export function StartScreen({ record, statsError, onPlay, onCasualPlay, playError, forcePlayLimit = false, history, onPractice, onStartChallenge, challengeSignal = 0 }: { record: GameRecord; statsError?: string; onPlay: () => void; onCasualPlay: () => void; playError?: string; forcePlayLimit?: boolean; history: ChallengeHistory; onPractice: () => void; onStartChallenge: () => void; challengeSignal?: number }) {
+export function StartScreen({ record, statsError, onPlay, onCasualPlay, playError, forcePlayLimit = false, history, onPractice, onStartChallenge }: { record: GameRecord; statsError?: string; onPlay: () => void; onCasualPlay: () => void; playError?: string; forcePlayLimit?: boolean; history: ChallengeHistory; onPractice: () => void; onStartChallenge: () => void }) {
   const [rulesOpen, setRulesOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [challengeOpen, setChallengeOpen] = useState(false)
-  useEffect(() => {
-    if (challengeSignal > 0) setChallengeOpen(true)
-  }, [challengeSignal])
   const [period, setPeriod] = useState<BoardPeriod>("daily")
   const [previousPeriod, setPreviousPeriod] = useState<RankingPeriod>("daily")
   const [winners, setWinners] = useState<WinnersResponse["periods"] | null>(null)
