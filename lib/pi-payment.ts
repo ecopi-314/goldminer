@@ -168,7 +168,7 @@ export const GOLD_MINER_BOOSTERS: Record<GoldMinerBoosterType, {
   },
   power_12s: {
     label: "Power Boost",
-    description: "Activate the Lucky Bag power effect: pull items faster for 12 seconds.",
+    description: "Activate the Lucky Bag or Booster power effect: pull items faster for 12 seconds.",
     memo: "Gold Miner Booster: Power Boost",
   },
 };
