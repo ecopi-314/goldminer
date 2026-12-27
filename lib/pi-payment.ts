@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 
 export const GOLD_MINER_BOOSTER_PRICE_PI = 0.1 as const;
 
-export type GoldMinerBoosterType = "time_15s" | "gold_x2" | "diamond_x2" | "bomb_1";
+export type GoldMinerBoosterType = "time_15s" | "gold_x2" | "diamond_x2" | "bomb_1" | "power_12s";
 export type BoosterInventory = Record<GoldMinerBoosterType, number>;
 
 export const EMPTY_BOOSTER_INVENTORY: BoosterInventory = {
@@ -11,6 +11,7 @@ export const EMPTY_BOOSTER_INVENTORY: BoosterInventory = {
   gold_x2: 0,
   diamond_x2: 0,
   bomb_1: 0,
+  power_12s: 0,
 };
 
 export interface RewardedAdStatus {
@@ -165,6 +166,11 @@ export const GOLD_MINER_BOOSTERS: Record<GoldMinerBoosterType, {
     description: "Add one dynamite to your inventory.",
     memo: "Gold Miner Booster: +1 Bomb",
   },
+  power_12s: {
+    label: "Power Boost",
+    description: "Activate the Lucky Bag power effect: pull items faster for 12 seconds.",
+    memo: "Gold Miner Booster: Power Boost",
+  },
 };
 
 export async function getBoosterInventory(accessToken: string): Promise<BoosterInventory> {
@@ -260,7 +266,7 @@ export async function recoverIncompleteBoosterPayment(
   const txid = typeof dto.transaction?.txid === "string" ? dto.transaction.txid : "";
   if (!paymentId || dto.metadata?.app !== "goldminer" ||
       dto.metadata?.purpose !== "booster_purchase" ||
-      (boosterType !== "time_15s" && boosterType !== "gold_x2" && boosterType !== "bomb_1") || !txid) {
+      (boosterType !== "time_15s" && boosterType !== "gold_x2" && boosterType !== "diamond_x2" && boosterType !== "bomb_1" && boosterType !== "power_12s") || !txid) {
     return false;
   }
 

@@ -200,6 +200,9 @@ export function GameScreen({
       gameRef.current.dynamite += 1
       gameRef.current.boosterBombs += 1
       onActivateBomb()
+    } else if (type === "power_12s") {
+      // Match the power outcome of a Lucky Bag: 12 seconds of faster pulling.
+      gameRef.current.fastPullTimeLeft = Math.max(gameRef.current.fastPullTimeLeft, 12)
     }
     setHud(snapshotOf(gameRef.current))
     setBoosterMessage(`${GOLD_MINER_BOOSTERS[type].label} activated!`)
@@ -623,7 +626,7 @@ export function GameScreen({
         </div>
 
         {/* Compact Booster strip: reduced height gives the mine more vertical room. */}
-        <div className={special ? "grid grid-cols-1 items-stretch gap-1" : "grid grid-cols-5 items-stretch gap-1"}>
+        <div className={special ? "grid grid-cols-1 items-stretch gap-1" : "grid grid-cols-6 items-stretch gap-1"}>
           {special ? null : <><button
             type="button"
             onClick={() => { setBoosterMessage(""); setPaused(true); setSelectedBooster("time_15s") }}
@@ -665,6 +668,16 @@ export function GameScreen({
           >
             <IconBomb className="h-4 w-4" />
             <span>+1 Bomb</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => { setBoosterMessage(""); setPaused(true); setSelectedBooster("power_12s") }}
+            disabled={outcome !== "none"}
+            className="gm-press flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-[color:var(--gm-line)] bg-accent px-0.5 py-1.5 text-center text-[10px] font-bold leading-tight text-accent-foreground disabled:opacity-40"
+            aria-label="Activate 12 seconds of fast pulling"
+          >
+            <IconSparkle className="h-4 w-4" />
+            <span>Power</span>
           </button></>}
           <Button
             size="lg"
