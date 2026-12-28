@@ -15,13 +15,13 @@ export interface DailyChallenge {
 }
 
 export const CHALLENGES: DailyChallenge[] = [
-  { id: "pig-hunter", title: "Pig Hunter", objective: "Score at least 1,600 points and catch at least 3 wild boars.", level: 5, seconds: 60, goalScore: 1600, item: "boars", itemGoal: 3 },
-  { id: "diamond-fever", title: "Diamond Fever", objective: "Score at least 2,800 points and collect at least 3 diamonds.", level: 6, seconds: 60, goalScore: 2800, item: "diamonds", itemGoal: 3 },
-  { id: "wild-treasure", title: "Wild Treasure", objective: "Score at least 2,600 points and catch at least 1 wild boar.", level: 5, seconds: 60, goalScore: 2600, item: "boars", itemGoal: 1 },
-  { id: "boar-champion", title: "Boar Champion", objective: "Score at least 3,200 points and catch at least 2 wild boars.", level: 6, seconds: 60, goalScore: 3200, item: "boars", itemGoal: 2 },
-  { id: "diamond-master", title: "Diamond Master", objective: "Score at least 4,200 points and collect at least 2 diamonds.", level: 7, seconds: 60, goalScore: 4200, item: "diamonds", itemGoal: 2 },
-  { id: "golden-hunter", title: "Golden Hunter", objective: "Score at least 3,000 points and collect at least 3 large gold nuggets.", level: 6, seconds: 60, goalScore: 3000, item: "largeGold", itemGoal: 3 },
-  { id: "treasure-master", title: "Treasure Master", objective: "Score at least 3,800 points and collect at least 4 diamonds.", level: 8, seconds: 60, goalScore: 3800, item: "diamonds", itemGoal: 4 },
+  { id: "pig-hunter", title: "Pig Hunter", objective: "Score at least 3,000 points and catch at least 3 wild boars.", level: 5, seconds: 60, goalScore: 3000, item: "boars", itemGoal: 3 },
+  { id: "diamond-fever", title: "Diamond Fever", objective: "Score at least 4,000 points and collect at least 3 diamonds.", level: 6, seconds: 60, goalScore: 4000, item: "diamonds", itemGoal: 3 },
+  { id: "wild-treasure", title: "Wild Treasure", objective: "Score at least 4,000 points and catch at least 2 wild boars.", level: 5, seconds: 60, goalScore: 4000, item: "boars", itemGoal: 2 },
+  { id: "boar-champion", title: "Boar Champion", objective: "Score at least 5,000 points and catch at least 3 wild boars.", level: 6, seconds: 60, goalScore: 5000, item: "boars", itemGoal: 3 },
+  { id: "diamond-master", title: "Diamond Master", objective: "Score at least 3,000 points and collect at least 4 diamonds.", level: 7, seconds: 60, goalScore: 3000, item: "diamonds", itemGoal: 4 },
+  { id: "golden-hunter", title: "Golden Hunter", objective: "Score at least 6,000 points and collect at least 3 large gold nuggets.", level: 6, seconds: 60, goalScore: 6000, item: "largeGold", itemGoal: 3 },
+  { id: "treasure-master", title: "Treasure Master", objective: "Score at least 5,000 points and collect at least 5 diamonds.", level: 8, seconds: 60, goalScore: 5000, item: "diamonds", itemGoal: 5 },
 ]
 
 export function dayKey(date = new Date()): string {
