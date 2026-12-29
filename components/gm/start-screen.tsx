@@ -428,7 +428,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
                     const winner = periodWinners?.winners?.find((entry) => entry.rank === rank)
                     return (
                       <div key={rank} className="flex items-center gap-3 border-b border-[color:var(--gm-line)] py-2 last:border-0">
-                        <span className={`gm-nums w-7 text-center text-sm font-bold ${rank === 1 ? "text-primary" : "text-foreground/60"}`}>#{rank}</span>
+                        <span aria-label={`${rank === 1 ? "Gold" : rank === 2 ? "Silver" : "Bronze"} medal`} className="w-7 text-center text-xl leading-none">{rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉"}</span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold">{winner?.username || (loadingWinners ? "Loading…" : "—")}</p>
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
