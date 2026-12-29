@@ -486,7 +486,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
               <p className="py-3 text-center text-xs text-foreground/50">Loading final challenge result…</p>
             ) : challengeWinner ? (
               <div className="flex items-center gap-3 border-b border-[color:var(--gm-line)] py-2">
-                <span className="gm-nums w-7 text-center text-lg font-bold text-primary">#1</span>
+                <IconTrophy className="h-6 w-6 shrink-0 text-primary" aria-label="Daily Challenge winner" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{challengeWinner.username}</p>
                   <p className="text-[10px] text-foreground/55">{challengeWinner.challengeTitle} · {dateLabel(challengeWinner.dayKey, "daily")}</p>
