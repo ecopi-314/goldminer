@@ -102,7 +102,7 @@ export function achievementsFor(record: GameRecord, history: ChallengeHistory): 
 export function badgesFor(record: GameRecord): Badge[] {
   const lifetimeGold = Math.max(0, Number(record.lifetime) || 0)
   const minerLevels = [
-    { id: "chicken", title: "Chicken", threshold: 0 },
+    { id: "newbie", title: "Newbie", threshold: 0 },
     { id: "rookie-miner", title: "Rookie Miner", threshold: 100_000 },
     { id: "apprentice-miner", title: "Apprentice Miner", threshold: 500_000 },
     { id: "skilled-miner", title: "Skilled Miner", threshold: 1_000_000 },

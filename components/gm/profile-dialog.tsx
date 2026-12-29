@@ -23,7 +23,7 @@ export function ProfileDialog({
   const nextBadge = badges.find((b) => !b.earned)
   const completedChallenges = Object.values(history.days).filter((d) => d.done).length
   const minerLevels = [
-    { level: 1, title: "Chicken", threshold: 0 },
+    { level: 1, title: "Newbie", threshold: 0 },
     { level: 2, title: "Rookie Miner", threshold: 100_000 },
     { level: 3, title: "Apprentice Miner", threshold: 500_000 },
     { level: 4, title: "Skilled Miner", threshold: 1_000_000 },
