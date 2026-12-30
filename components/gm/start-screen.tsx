@@ -61,9 +61,9 @@ const PRIZES: Record<RankingPeriod, number[]> = {
   monthly: [40, 20, 10],
 }
 const PERIOD_LABELS: Record<RankingPeriod, string> = {
-  daily: "Daily reward",
-  weekly: "Weely reward",
-  monthly: "Monthly reward",
+  daily: "Yesterday",
+  weekly: "Last week",
+  monthly: "Last month",
 }
 
 function dateLabel(periodKey: string, period: RankingPeriod) {
@@ -409,7 +409,7 @@ export function StartScreen({ record, statsError, onPlay, onCasualPlay, playErro
             {VISIBLE_REWARD_PERIODS.map((item) => (
               <button key={item.id} type="button" onClick={() => setPreviousPeriod(item.id)} aria-pressed={previousPeriod === item.id}
                 className={`rounded-lg px-2 py-2.5 text-[10px] font-extrabold uppercase tracking-wide transition-all ${previousPeriod === item.id ? "bg-primary text-primary-foreground shadow-[0_2px_0_var(--gm-line)]" : "text-foreground/65 hover:bg-card hover:text-foreground"}`}>
-                {item.id === "daily" ? "Yesterday" : item.id === "weekly" ? "Last week" : "Last month"}
+                {item.id === "daily" ? "Daily reward" : item.id === "weekly" ? "Weekly reward" : "Monthly reward"}
               </button>
             ))}
           </div>
