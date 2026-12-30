@@ -53,7 +53,7 @@ export function ChallengeDialog({
           {message ? <p role="status" className="rounded-lg border border-primary/30 bg-card px-3 py-2 text-sm font-semibold text-foreground">{message}</p> : null}
           <div>
             <p className="gm-display text-xl">{challenge.title}</p>
-            <p className="text-sm text-foreground/75">{challenge.objective}</p>
+            <p className="text-xl text-foreground/75">{challenge.objective}</p>
             <p className="mt-1 text-xs text-foreground/55">{challenge.seconds} seconds · same mine and seed for everyone today</p>
             <p className="mt-1 text-xs font-semibold text-primary">Prize: 1 Pi · 3 official attempts · Boosters disabled</p>
           </div>          
