@@ -656,7 +656,7 @@ export function GameScreen({
             aria-label={level < 18 ? "Double diamond rewards unlocks at level 18" : "Get double diamond rewards"}
           >
             <IconSparkle className="h-4 w-4" />
-            <span>Diamond ×2</span>
+            <span>Dia ×2</span>
             {level < 18 ? <span className="text-[8px]">Level.18</span> : null}
           </button>
           <button
