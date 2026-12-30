@@ -61,9 +61,9 @@ const PRIZES: Record<RankingPeriod, number[]> = {
   monthly: [40, 20, 10],
 }
 const PERIOD_LABELS: Record<RankingPeriod, string> = {
-  daily: "Yesterday",
-  weekly: "Last week",
-  monthly: "Last month",
+  daily: "Daily reward",
+  weekly: "Weely reward",
+  monthly: "Monthly reward",
 }
 
 function dateLabel(periodKey: string, period: RankingPeriod) {
