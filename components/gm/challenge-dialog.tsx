@@ -56,14 +56,7 @@ export function ChallengeDialog({
             <p className="text-sm text-foreground/75">{challenge.objective}</p>
             <p className="mt-1 text-xs text-foreground/55">{challenge.seconds} seconds · same mine and seed for everyone today</p>
             <p className="mt-1 text-xs font-semibold text-primary">Prize: 1 Pi · 3 official attempts · Boosters disabled</p>
-          </div>
-          {entry ? (
-            <div>
-              <div className="flex justify-between text-xs font-semibold">
-                <span className="gm-nums">{formatScore(entry.best)}</span>
-              </div>
-            </div>
-          ) : null}
+          </div>          
           <p className="text-xs text-foreground/60">Attempts remaining: {attemptsLeft}/3 · Streak: {streakOf(history)} day(s). Daily Challenge is separate from the main leaderboard and does not use your regular plays.</p>
           <Button size="lg" className="w-full" onClick={onStart} disabled={!signedIn || attemptsLeft <= 0}>
             <IconPlay className="h-5 w-5" />
