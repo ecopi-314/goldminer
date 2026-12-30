@@ -60,7 +60,6 @@ export function ChallengeDialog({
           {entry ? (
             <div>
               <div className="flex justify-between text-xs font-semibold">
-                <span>{entry.done ? "Completed · Best score" : "Best qualified score"}</span>
                 <span className="gm-nums">{formatScore(entry.best)}</span>
               </div>
             </div>
@@ -68,7 +67,7 @@ export function ChallengeDialog({
           <p className="text-xs text-foreground/60">Attempts remaining: {attemptsLeft}/3 · Streak: {streakOf(history)} day(s). Daily Challenge is separate from the main leaderboard and does not use your regular plays.</p>
           <Button size="lg" className="w-full" onClick={onStart} disabled={!signedIn || attemptsLeft <= 0}>
             <IconPlay className="h-5 w-5" />
-            {attemptsLeft <= 0 ? "No attempts remaining" : entry ? "Try again" : "Start challenge"}
+            {attemptsLeft <= 0 ? "No attempts remaining" : entry ? "Play again" : "Start challenge"}
           </Button>
           {!signedIn ? <p className="text-center text-xs text-foreground/60">Sign in with Pi to play and appear on the challenge leaderboard.</p> : null}
         </div>
